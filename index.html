@@ -492,14 +492,14 @@
             </div>
             
             <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/NIGSI.png');">
+                <div class="project-visual" style="background-image: url('vis/NIGSI2.png');">
                     <span class="status-badge">Web / Sohbet</span>
                 </div>
                 <div class="project-content">
-                    <h3>NIGSI</h3>
+                    <h3>NIGSI2</h3>
                     <div class="tech-stack"><span>HTML5</span><span>JS</span></div>
                     <p>sesli konuşma,sohbet</p>
-                    <button class="play-link" onclick="openGame('NIGSI.html', 'NiGSI')">Baslat</button>
+                    <button class="play-link" onclick="openGame('NIGSI.html', 'NIGSI 2', true)">Başlat</button>
                 </div>
             </div>
 
@@ -559,7 +559,7 @@
     </section>
 
     <footer>
-        [ REVEREGAMES ] V1.0 // DEVELOPED BY EMIRHAN BAYRAK // ALL SYSTEMS NOMINAL
+        [ REVEREGAMES ] V1.1 // DEVELOPED BY EMIRHAN BAYRAK // ALL SYSTEMS NOMINAL
     </footer>
 
     <div id="gameModal" class="game-modal">
@@ -583,9 +583,13 @@
         const iframeContainer = document.getElementById('iframeContainer');
 
         
-        // Oyunu Aç (Performans ve Güvenlik Optimizasyonlu)
-        function openGame(url, title) {
-            titleElement.innerText = "YÜRÜTÜLÜYOR: " + title;
+        function openGame(url, title, openInNewTab = false) {
+    if (openInNewTab) {
+        window.open(url, '_blank', 'noopener');
+        return;
+    }
+
+    titleElement.innerText = "YÜRÜTÜLÜYOR: " + title;
             
             iframeContainer.innerHTML = ''; 
             
