@@ -1,0 +1,3447 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NIGSI 2 — Signature Audio Console</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+*{box-sizing:border-box}
+:root{
+  font-family:Inter,"Segoe UI",system-ui,sans-serif;
+  font-size:13px;
+  color-scheme:dark;
+  --bg:#121114;
+  --side:#19171b;
+  --panel:#1d1a1f;
+  --raised:#29242a;
+  --line:#352d35;
+  --text:#f4edf0;
+  --muted:#a79aa4;
+  --soft:#c8b9c2;
+  --accent:#e77991;
+  --accentbg:#462832;
+  --good:#6fd2ba;
+  --warn:#e6b86a;
+  --danger:#ff8694;
+  --radius:8px;
+}
+body{margin:0;background:var(--bg);color:var(--text);height:100dvh;overflow:hidden}
+button,input,select,textarea{font:inherit}
+button{
+  cursor:pointer;color:inherit;border:1px solid transparent;background:transparent;
+  border-radius:8px;display:inline-flex;align-items:center;justify-content:center;
+  gap:8px;padding:9px 12px;white-space:nowrap;transition:background .15s,border-color .15s,color .15s;
+}
+button:hover:not(:disabled){background:var(--raised);border-color:var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button svg{width:17px;height:17px;flex:none}
+svg{width:18px;height:18px;vertical-align:middle}
+button.active,.selected{background:var(--accentbg);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 34%,transparent)}
+button.primary{background:var(--accent);color:#14131a;font-weight:700;border-color:transparent}
+button.primary:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 88%,#fff);border-color:transparent}
+button.danger{color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,transparent)}
+button.danger:hover:not(:disabled){background:color-mix(in srgb,var(--danger) 22%,transparent);border-color:color-mix(in srgb,var(--danger) 40%,transparent)}
+button.icon{padding:8px;color:var(--muted)}
+button.icon:hover:not(:disabled){color:var(--text)}
+button.small{font-size:11px;padding:6px 9px}
+.muted{color:var(--muted)}
+.tiny{font-size:11px}
+.mono{font-family:Consolas,"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--good);display:inline-block;flex:none}
+.dot.warn{background:var(--warn)}
+.dot.danger{background:var(--danger)}
+.tag{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:11px;border:1px solid var(--line);padding:5px 8px;border-radius:6px}
+.tag.good{color:var(--good);border-color:color-mix(in srgb,var(--good) 35%,var(--line))}
+.tag.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 38%,var(--line))}
+.tag.accent{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 38%,var(--line))}
+.tag.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 38%,var(--line))}
+.spacer{flex:1}
+.row{display:flex;align-items:center;gap:8px}
+.hidden{display:none!important}
+
+/* TOPBAR */
+.topbar{
+  height:58px;display:flex;align-items:center;padding:0 20px;gap:16px;
+  border-bottom:1px solid var(--line);border-top:2px solid var(--accent);background:var(--side);
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:2.2px;font-size:17px}
+.mark{width:32px;height:32px;border-radius:4px;display:grid;place-items:center;background:var(--accent);color:#15131a}
+.mark svg{width:23px;height:23px;stroke-width:2.4}
+.topbar .edition{font-size:10px;letter-spacing:1.5px;color:var(--muted);border-left:1px solid var(--line);padding-left:16px}
+
+/* WORKSPACE 3-COLUMN */
+.workspace{height:calc(100dvh - 58px - 76px);display:grid;grid-template-columns:258px minmax(340px,1fr) 324px;min-height:0}
+.sidebar,.inspector{background:var(--side);display:flex;flex-direction:column;min-height:0;overflow:auto}
+.sidebar{border-right:1px solid var(--line);padding:18px 14px}
+.inspector{border-left:1px solid var(--line);padding:16px}
+
+/* SIDEBAR */
+.roomlabel{font-size:10px;color:var(--muted);font-weight:600;letter-spacing:1.5px;text-transform:uppercase}
+.room{display:flex;gap:10px;align-items:center;margin:10px 0 20px}
+.roomicon{display:grid;place-items:center;width:38px;height:38px;border-radius:8px;background:var(--raised);color:var(--accent);flex:none}
+.room strong{font-size:14px;display:block}
+.room small{display:block;color:var(--muted);margin-top:3px;font-size:11px}
+
+.nav{display:grid;gap:4px;margin:0 0 20px}
+.nav button{justify-content:flex-start;text-align:left;color:var(--muted);position:relative}
+.nav button.active{color:var(--accent)}
+.live-pill{
+  margin-left:auto;font-size:9px;font-weight:700;letter-spacing:.8px;padding:2px 6px;
+  border-radius:4px;background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent);
+}
+
+.sectionhead{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px;gap:8px}
+.sectionhead h3{margin:0;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);font-weight:600}
+
+#users-list{display:flex;flex-direction:column;gap:4px}
+.member{
+  padding:9px 8px 8px;display:grid;grid-template-columns:36px 1fr auto;column-gap:9px;align-items:center;
+  border:1px solid transparent;border-radius:6px;position:relative;transition:background .15s,border-color .15s;
+}
+.member:hover{background:color-mix(in srgb,var(--raised) 55%,transparent)}
+.member.speaking{background:color-mix(in srgb,var(--good) 7%,var(--panel));border-color:color-mix(in srgb,var(--good) 38%,var(--line))}
+.member.afk{opacity:.55}
+.avatar{
+  display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:5px;
+  background:var(--av,#595d70);color:#f4f3fb;font-weight:700;font-size:14px;position:relative;
+}
+.speaking .avatar:after{content:"";position:absolute;inset:-3px;border:1.5px solid var(--good);border-radius:inherit}
+.member b{font-size:12px;font-weight:650;display:flex;align-items:center;gap:5px;min-width:0}
+.member b span.uname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.member .state{font-size:10px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.member.speaking .state{color:var(--good)}
+.member .net{font-size:10px;color:var(--muted);text-align:right;white-space:nowrap}
+.member .net svg{width:13px;height:13px;color:var(--good)}
+.member .net.mid svg,.member .net.mid{color:var(--warn)}
+.member .net.bad svg,.member .net.bad{color:var(--danger)}
+.member-actions{
+  grid-column:2/4;display:flex;align-items:center;gap:6px;margin-top:6px;
+}
+.member .vol{flex:1;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:10px;min-width:0}
+.member .vol svg{width:13px;height:13px;flex:none}
+.member .vol input{flex:1;min-width:40px}
+.member .quick-act{display:flex;gap:3px}
+.member .quick-act button{padding:4px 6px;border-radius:5px;color:var(--muted);background:var(--panel);border-color:var(--line)}
+.member .quick-act button:hover:not(:disabled){color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent);background:var(--accentbg)}
+.member .quick-act button svg{width:13px;height:13px}
+
+input[type=range]{accent-color:var(--accent);width:100%;height:5px;cursor:pointer;margin:4px 0}
+
+.sidefoot{margin-top:auto;padding-top:16px}
+.health{border:1px solid var(--line);background:var(--panel);border-radius:var(--radius);padding:12px}
+.health .row{margin:7px 0 0}
+.health .row:first-child{margin-top:0}
+
+/* MAIN AREA */
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+.mainheader{padding:17px 24px 14px;display:flex;align-items:center;gap:12px}
+.mainheader h1{font-size:21px;letter-spacing:-.25px;margin:0 0 4px;font-weight:650}
+.mainheader p{margin:0;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px}
+
+.tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);padding:0 24px;flex-shrink:0}
+.tabs button{border-radius:0;border:0;border-bottom:2px solid transparent;padding:10px 0;color:var(--muted)}
+.tabs button.active{background:none;color:var(--accent);border-color:var(--accent)}
+
+/* DUAL-CHANNEL OSCILLOSCOPE */
+.scope{
+  margin:16px 24px 0;border:1px solid var(--line);border-left:2px solid var(--accent);
+  border-radius:var(--radius);background:linear-gradient(115deg,var(--panel),#23191f);
+  padding:10px 14px 8px;flex-shrink:0;
+}
+.scopehead{display:flex;align-items:center;gap:12px;font-size:11px}
+.scopehead b{letter-spacing:.8px;font-size:11px}
+.key{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:10px}
+.key i{display:block;width:12px;height:2px;background:var(--accent)}
+.key.rx i{background:var(--good)}
+.dual-badge{
+  display:none;font-size:9px;font-weight:700;letter-spacing:.8px;padding:2px 6px;border-radius:4px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 28%,transparent),color-mix(in srgb,var(--good) 28%,transparent));
+  color:var(--text);border:1px solid var(--line);
+}
+.dual-badge.active{display:inline-flex}
+.scope canvas{width:100%;height:84px;display:block;margin-top:4px}
+.scope.collapsed canvas{display:none}
+.scope.collapsed{padding-bottom:10px}
+
+/* VIEWS */
+.view{display:none;min-height:0;flex:1;flex-direction:column}
+.view.visible{display:flex}
+
+/* CHAT VIEW */
+#chat{position:relative;transition:box-shadow .18s}
+#chat.drag-over{box-shadow:inset 0 0 0 2px var(--accent),inset 0 0 40px color-mix(in srgb,var(--accent) 14%,transparent)}
+.chatlog{flex:1;overflow:auto;padding:14px 24px 10px;scroll-behavior:smooth}
+.date{display:flex;align-items:center;gap:12px;font-size:10px;color:var(--muted);margin:4px 0 16px;letter-spacing:1px}
+.date:before,.date:after{content:"";height:1px;background:var(--line);flex:1}
+
+@keyframes msgHighlight{
+  0%{background:color-mix(in srgb,var(--accent) 20%,transparent)}
+  100%{background:transparent}
+}
+.message{
+  display:flex;gap:11px;margin:0 0 15px;align-items:flex-start;
+  border-left:1px solid var(--line);padding:3px 6px 3px 10px;border-radius:0 6px 6px 0;
+}
+.message.me-msg{border-left-color:var(--accent)}
+.message.highlighted{animation:msgHighlight 1.4s ease}
+.message .avatar{width:32px;height:32px;font-size:12px;border-radius:5px}
+.msgbody{min-width:0;flex:1}
+.msghead{display:flex;align-items:center;gap:9px;margin:0 0 4px}
+.msghead b{font-size:12px}
+.msghead b.me{color:var(--accent)}
+.msghead time{font-size:10px;color:var(--muted)}
+.msg-acts{margin-left:auto;display:flex;gap:2px;opacity:0;transition:opacity .14s}
+.message:hover .msg-acts,.message:focus-within .msg-acts{opacity:1}
+.msg-acts button{padding:3px 6px;color:var(--muted)}
+.msg-acts button svg{width:14px;height:14px}
+
+.reply-quote{
+  background:var(--panel);border-left:2px solid var(--accent);border-radius:4px;
+  padding:5px 9px;margin:0 0 6px;font-size:11px;color:var(--muted);cursor:pointer;
+  display:flex;flex-direction:column;gap:1px;max-width:460px;
+}
+.reply-quote:hover{background:var(--raised)}
+.reply-quote strong{color:var(--accent);font-size:10px}
+.reply-quote span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.msg-text{margin:0;line-height:1.55;color:var(--soft);font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap}
+.chat-link{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.chat-link:hover{color:var(--text)}
+.inline-code{
+  font-family:Consolas,"JetBrains Mono",monospace;font-size:12px;
+  background:var(--panel);border:1px solid var(--line);color:var(--good);
+  padding:1px 5px;border-radius:4px;
+}
+.code-block{
+  margin:7px 0 3px;background:#100f12;border:1px solid var(--line);border-radius:7px;overflow:hidden;max-width:640px;
+}
+.code-block-head{
+  display:flex;align-items:center;justify-content:space-between;padding:5px 10px;
+  background:var(--panel);border-bottom:1px solid var(--line);font-size:10px;color:var(--muted);letter-spacing:.7px;
+}
+.code-block pre{
+  margin:0;padding:10px 12px;overflow-x:auto;font-family:Consolas,"JetBrains Mono",monospace;
+  font-size:12px;color:var(--text);line-height:1.5;
+}
+.chat-img{
+  display:block;max-width:360px;max-height:280px;border-radius:7px;margin-top:8px;
+  border:1px solid var(--line);cursor:zoom-in;transition:transform .18s,border-color .18s;
+}
+.chat-img:hover{border-color:var(--accent);transform:scale(1.015)}
+
+.filecard{
+  margin-top:8px;background:var(--panel);border:1px solid var(--line);
+  border-radius:8px;padding:10px 12px;max-width:340px;display:flex;flex-direction:column;gap:8px;
+}
+.filecard-top{display:flex;align-items:center;gap:10px}
+.fileicon{width:34px;height:34px;display:grid;place-items:center;border-radius:6px;background:var(--accentbg);color:var(--accent);flex:none}
+.fileinfo{min-width:0;flex:1}
+.fileinfo b{font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fileinfo small{display:block;color:var(--muted);margin-top:2px;font-size:11px}
+.file-bar{height:4px;background:var(--raised);border-radius:4px;overflow:hidden}
+.file-bar-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--good));transition:width .1s linear}
+.filecard-foot{display:flex;align-items:center;justify-content:space-between;font-size:10px;color:var(--muted)}
+.file-dl{
+  display:none;align-items:center;gap:5px;padding:4px 9px;border-radius:5px;text-decoration:none;
+  background:var(--accentbg);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);font-weight:600;
+}
+.file-dl:hover{background:var(--accent);color:#14131a}
+
+.sys{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px;margin:0 0 14px 43px}
+.sys .dot{width:5px;height:5px}
+
+.compose{padding:10px 24px 14px;flex-shrink:0}
+.replybar{
+  display:none;align-items:center;gap:8px;padding:6px 10px;margin-bottom:6px;
+  background:var(--panel);border:1px solid var(--line);border-left:2px solid var(--accent);
+  border-radius:6px;color:var(--accent);font-size:11px;
+}
+.replybar.show{display:flex}
+.replybar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.composer{
+  display:flex;align-items:flex-end;gap:5px;border:1px solid var(--line);
+  background:var(--panel);padding:6px;border-radius:var(--radius);
+}
+.composer textarea{
+  flex:1;min-width:20px;background:none;border:0;color:var(--text);outline:0;
+  padding:8px;resize:none;max-height:110px;line-height:1.4;
+}
+.composer textarea::placeholder{color:var(--muted)}
+.composefoot{display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-size:10px;color:var(--muted);gap:8px}
+
+/* MEMBERS VIEW */
+.membersview{padding:20px 24px;overflow:auto}
+.membergrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.personcard{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:22px 12px;gap:9px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+}
+.personcard .avatar{width:58px;height:58px;font-size:22px;border-radius:8px}
+.personcard.speaking{border-color:var(--good)}
+.personcard b{font-size:14px}
+.personcard p{margin:0;color:var(--muted);font-size:11px;text-align:center}
+.personcard-acts{display:flex;gap:6px;margin-top:4px}
+
+/* STREAM VIEW */
+.streamarea{flex:1;min-height:0;overflow:auto;padding:18px 24px;display:flex;flex-direction:column}
+.streamstage{
+  border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
+  background:#0d0c10;aspect-ratio:16/9;max-height:calc(100vh - 340px);
+  display:flex;align-items:center;justify-content:center;position:relative;
+}
+#shared-screen{width:100%;height:100%;object-fit:contain;display:none;background:#000}
+.stream-empty{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;color:var(--muted);text-align:center;padding:24px;
+}
+.stream-empty svg{width:38px;height:38px;color:var(--accent);opacity:.7}
+.streamcontrols{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.streamcontrols input[type=range]{max-width:110px}
+#stream-audio-wrap{display:none;align-items:center;gap:6px}
+
+/* RIGHT INSPECTOR (SES STÜDYOSU) */
+.inspectorhead{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}
+.inspectorhead h2{font-size:15px;margin:0}
+.inspectorhead p{margin:3px 0 0;font-size:11px;color:var(--muted)}
+.inspector .panel{
+  background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--line);
+  border-radius:var(--radius);padding:12px;margin-bottom:12px;
+}
+.inspector .panel.fx{border-top-color:var(--accent)}
+.paneltitle{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  margin-bottom:11px;font-weight:650;font-size:11px;letter-spacing:.6px;text-transform:uppercase;
+}
+.paneltitle svg{color:var(--muted);width:15px;height:15px}
+
+/* 24-SEGMENT LED VU METER + GATE MARKERS */
+.meter-wrap{position:relative;margin:9px 0 5px}
+.meter{display:flex;gap:2.5px;height:11px}
+.meter i{flex:1;border-radius:2px;background:var(--raised);transition:background .04s}
+.meter i.lit{background:var(--good)}
+.meter i.mid{background:var(--accent)}
+.meter i.peak{background:var(--warn)}
+.meter i.dim{opacity:.38}
+.meter-hyst{
+  position:absolute;top:-2px;bottom:-2px;pointer-events:none;
+  background:color-mix(in srgb,var(--accent) 18%,transparent);
+  border-left:1px dashed var(--accent);
+}
+.meter-pin{
+  position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--text);
+  box-shadow:0 0 6px var(--accent);pointer-events:none;
+}
+.scale{display:flex;justify-content:space-between;color:var(--muted);font-size:9px}
+
+.param{margin-top:11px}
+.param .row{justify-content:space-between;font-size:11px;color:var(--soft);margin-bottom:2px}
+.param output{color:var(--accent);font-family:Consolas,monospace}
+
+.switch{
+  width:32px;height:18px;background:var(--raised);border:1px solid var(--line);
+  border-radius:12px;padding:2px;justify-content:flex-start;
+}
+.switch:after{content:"";width:12px;height:12px;border-radius:50%;background:var(--muted);transition:transform .15s,background .15s}
+.switch.on{background:var(--accentbg);border-color:var(--accent)}
+.switch.on:after{background:var(--accent);transform:translateX(13px)}
+
+.gate-tools{display:flex;gap:6px;margin-top:10px}
+.gate-tools button{flex:1;background:var(--raised);border-color:var(--line);font-size:10px;padding:6px 6px}
+.gate-tools button.calibrating{color:var(--warn);border-color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
+
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.presets button{
+  flex-direction:column;justify-content:center;font-size:9px;padding:8px 2px;gap:5px;
+  background:var(--raised);border-color:transparent;
+}
+.presets button svg{width:17px;height:17px}
+.presets button.active{background:var(--accentbg);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,transparent)}
+
+.fx-check{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--soft);margin-top:11px;cursor:pointer}
+.fx-check input{accent-color:var(--accent);cursor:pointer}
+.inspector .footnote{font-size:10px;color:var(--muted);line-height:1.5;margin-top:4px}
+
+/* BOTTOM BAR */
+.bottom{
+  height:76px;border-top:1px solid var(--line);background:var(--side);
+  display:grid;grid-template-columns:258px 1fr 324px;align-items:center;padding:0 16px;gap:12px;
+}
+.self{display:flex;align-items:center;gap:10px;min-width:0}
+.self b{font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.self small{display:block;color:var(--good);font-size:10px;margin-top:3px}
+.self small.warn{color:var(--warn)}
+.self small.danger{color:var(--danger)}
+
+.controls{display:flex;align-items:center;justify-content:center;gap:7px}
+.controls button{
+  flex-direction:column;gap:5px;font-size:10px;min-width:60px;padding:7px 10px;
+  background:var(--panel);border-color:var(--line);border-radius:5px;
+}
+.controls button svg{width:19px;height:19px}
+.controls button.active{background:var(--accentbg);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 36%,transparent)}
+.controls button.danger{background:color-mix(in srgb,var(--danger) 12%,transparent);color:var(--danger);border-color:color-mix(in srgb,var(--danger) 35%,transparent)}
+.bottomstatus{justify-self:end;display:flex;align-items:center;gap:10px;color:var(--muted);font-size:11px}
+
+/* MODALS & OVERLAYS */
+.overlay{
+  position:fixed;inset:0;background:#0a090ce3;backdrop-filter:blur(8px);
+  z-index:40;display:none;align-items:center;justify-content:center;padding:20px;
+}
+.overlay.show{display:flex}
+.modal{
+  background:var(--side);border:1px solid var(--line);border-top:2px solid var(--accent);
+  border-radius:14px;padding:24px;width:min(440px,100%);box-shadow:0 24px 90px #000a;
+}
+.modal h2{margin:0 0 6px;font-size:21px}
+.modal p{color:var(--muted);line-height:1.55;margin:6px 0}
+.modal label{display:block;font-size:12px;margin:13px 0 6px;color:var(--soft)}
+.modal input:not([type=checkbox]),.modal select{
+  width:100%;padding:11px 12px;border:1px solid var(--line);background:var(--bg);
+  color:var(--text);border-radius:8px;
+}
+.modal .primary{width:100%;margin-top:18px;padding:11px 14px}
+.modal .row{justify-content:space-between}
+.modal .checkline{display:flex;gap:8px;align-items:center;cursor:pointer;margin-top:11px}
+.modal .checkline input{accent-color:var(--accent);width:15px;height:15px}
+.errbox{
+  display:none;margin-top:12px;padding:10px 12px;border-radius:8px;font-size:12px;
+  background:color-mix(in srgb,var(--danger) 14%,transparent);
+  border:1px solid color-mix(in srgb,var(--danger) 45%,transparent);color:var(--danger);
+}
+.errbox.show{display:block}
+
+/* LIGHTBOX */
+#lightbox{cursor:zoom-out;z-index:50}
+#lightbox img{max-width:92vw;max-height:90vh;border-radius:10px;border:1px solid var(--line);box-shadow:0 20px 80px #000c}
+
+/* ROULETTE, TEA, NUDGE & MATRIX (SIGNATURE STYLE) */
+#roulette-overlay{z-index:48;flex-direction:column;gap:14px;text-align:center}
+.roulette-card{
+  background:var(--side);border:1px solid var(--line);border-top:2px solid var(--accent);
+  border-radius:14px;padding:34px 54px;min-width:320px;box-shadow:0 24px 80px #000a;
+}
+.roulette-label{font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+#roulette-name{font-size:38px;font-weight:800;margin-top:12px;letter-spacing:1px;transition:transform .3s,color .3s}
+#roulette-name.winner{color:var(--accent);transform:scale(1.12)}
+
+#tea-toast{
+  position:fixed;top:74px;left:50%;transform:translate(-50%,-10px);opacity:0;pointer-events:none;
+  transition:.25s;z-index:46;background:var(--side);border:1px solid var(--accent);
+  border-radius:10px;padding:12px 20px;display:flex;align-items:center;gap:10px;box-shadow:0 14px 40px #0009;
+}
+#tea-toast.show{opacity:1;transform:translate(-50%,0)}
+#tea-toast svg{color:var(--accent);width:20px;height:20px}
+
+@keyframes shakeScreen{0%,100%{transform:translate(0,0)}15%,45%,75%{transform:translate(-4px,-2px)}30%,60%,90%{transform:translate(4px,2px)}}
+.shaking{animation:shakeScreen .4s ease both}
+#nudge-flash{
+  position:fixed;inset:0;background:color-mix(in srgb,var(--accent) 18%,transparent);
+  z-index:47;display:none;align-items:center;justify-content:center;pointer-events:none;backdrop-filter:blur(2px);
+}
+#nudge-flash span{
+  background:var(--side);border:1px solid var(--accent);padding:16px 32px;border-radius:12px;
+  font-size:22px;font-weight:800;letter-spacing:3px;color:var(--accent);box-shadow:0 16px 50px #000a;
+}
+#matrix-canvas{position:fixed;inset:0;width:100vw;height:100vh;z-index:45;pointer-events:none;display:none;transition:opacity 1s}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:90px;left:50%;transform:translate(-50%,12px);opacity:0;pointer-events:none;
+  transition:.2s;background:var(--raised);border:1px solid var(--line);border-left:3px solid var(--accent);
+  border-radius:9px;padding:11px 18px;z-index:60;box-shadow:0 10px 30px #0008;font-size:12px;
+}
+.toast.good{border-left-color:var(--good)}
+.toast.warn{border-left-color:var(--warn)}
+.toast.danger{border-left-color:var(--danger)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:10px}
+
+/* RESPONSIVE */
+@media(max-width:1120px){
+  .workspace{grid-template-columns:218px minmax(280px,1fr) 280px}
+  .bottom{grid-template-columns:218px 1fr 200px}
+  .inspector{padding:12px}
+  .mainheader,.chatlog,.compose,.streamarea,.membersview{padding-left:16px;padding-right:16px}
+  .scope{margin-left:16px;margin-right:16px}
+  .controls button{min-width:48px;padding:7px 8px}
+}
+@media(max-width:860px){
+  .workspace{grid-template-columns:198px minmax(0,1fr)}
+  .inspector{display:none;position:fixed;right:0;top:58px;bottom:76px;width:310px;z-index:25;box-shadow:-20px 0 50px #000a}
+  .inspector.open{display:flex}
+  .bottom{grid-template-columns:150px 1fr}
+  .bottomstatus,.edition{display:none}
+  .topbar{gap:10px}
+  .sidebar{padding:12px 9px}
+  .mainheader h1{font-size:19px}
+}
+@media(max-width:570px){
+  .workspace{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .topbar{padding:0 10px}
+  .topbar .tag{display:none}
+  .bottom{grid-template-columns:1fr;padding:0 6px}
+  .self{display:none}
+  .controls{gap:4px}
+  .controls button{min-width:44px;padding:6px 7px}
+  .controls button span{font-size:9px}
+  .composefoot>span:last-child{display:none}
+  .mainheader .tag{display:none}
+}
+
+/* NIGSI 2 SPLASH / AÇILIŞ ANİMASYONU */
+#splash-screen{
+  position:fixed;inset:0;z-index:100;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  background:
+    radial-gradient(circle at 50% 46%,color-mix(in srgb,var(--accent) 14%,transparent) 0%,transparent 48%),
+    linear-gradient(var(--bg),#0d0c10);
+  cursor:pointer;user-select:none;
+  transition:opacity .45s cubic-bezier(.4,0,.2,1),transform .45s cubic-bezier(.4,0,.2,1),filter .45s ease;
+}
+#splash-screen::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;
+  background-image:
+    linear-gradient(var(--line) 1px,transparent 1px),
+    linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:36px 36px;
+  mask-image:radial-gradient(circle at 50% 50%,#000 18%,transparent 72%);
+}
+#splash-screen.leaving{opacity:0;transform:scale(1.035);filter:blur(4px);pointer-events:none}
+
+.splash-mark{
+  position:relative;width:74px;height:74px;border-radius:12px;
+  display:grid;place-items:center;
+  background:var(--panel);
+  border:1.5px solid color-mix(in srgb,var(--accent) 65%,transparent);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 18%,transparent),0 18px 50px #000a;
+  opacity:0;transform:scale(.82);
+  animation:spMarkIn .45s cubic-bezier(.2,.9,.2,1) .08s forwards,
+            spMarkFill .45s ease .82s forwards;
+}
+.splash-mark::after{
+  content:"";position:absolute;inset:-2px;border-radius:inherit;
+  border:1.5px solid var(--accent);opacity:0;pointer-events:none;
+  animation:spPulse .85s cubic-bezier(.16,.84,.44,1) .78s forwards;
+}
+.splash-mark svg{width:44px;height:44px;overflow:visible}
+.splash-wave{
+  fill:none;stroke:var(--accent);stroke-width:2.35;
+  stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:100;stroke-dashoffset:100;
+  filter:drop-shadow(0 0 8px color-mix(in srgb,var(--accent) 75%,transparent));
+  animation:spDraw .72s cubic-bezier(.45,.05,.3,1) .2s forwards,
+            spWaveDark .4s ease .82s forwards;
+}
+
+.splash-title{
+  font-size:28px;font-weight:800;letter-spacing:10px;text-indent:10px;
+  color:var(--text);opacity:0;transform:translateY(10px);
+  animation:spTitleIn .55s cubic-bezier(.2,.9,.2,1) .58s forwards;
+}
+.splash-sub{
+  font-size:10px;letter-spacing:3.2px;text-indent:3.2px;color:var(--muted);
+  margin-top:-10px;opacity:0;
+  animation:spFadeIn .45s ease .88s forwards;
+}
+.splash-bar{
+  width:156px;height:2px;border-radius:2px;background:var(--raised);overflow:hidden;margin-top:4px;
+  opacity:0;animation:spFadeIn .3s ease .7s forwards;
+}
+.splash-bar i{
+  display:block;height:100%;width:100%;
+  background:linear-gradient(90deg,var(--accent),var(--good));
+  transform:scaleX(0);transform-origin:center;
+  animation:spBarSweep .95s cubic-bezier(.22,.61,.36,1) .72s forwards;
+}
+.splash-skip{
+  position:absolute;bottom:26px;font-size:10px;letter-spacing:1.4px;
+  color:var(--muted);opacity:0;animation:spFadeIn .4s ease 1s forwards;
+}
+
+#login-overlay .modal{transition:transform .4s cubic-bezier(.2,.9,.2,1),opacity .4s ease}
+body.splashing #login-overlay .modal{opacity:0;transform:translateY(14px) scale(.97)}
+
+@keyframes spMarkIn{to{opacity:1;transform:scale(1)}}
+@keyframes spMarkFill{to{background:var(--accent);border-color:var(--accent);box-shadow:0 0 34px color-mix(in srgb,var(--accent) 42%,transparent),0 18px 50px #000a}}
+@keyframes spWaveDark{to{stroke:#15131a;filter:none}}
+@keyframes spDraw{to{stroke-dashoffset:0}}
+@keyframes spPulse{0%{opacity:.75;transform:scale(1)}100%{opacity:0;transform:scale(1.62)}}
+@keyframes spTitleIn{to{opacity:1;transform:translateY(0);letter-spacing:4.5px;text-indent:4.5px}}
+@keyframes spFadeIn{to{opacity:1}}
+@keyframes spBarSweep{to{transform:scaleX(1)}}
+
+@media (prefers-reduced-motion:reduce){
+  #splash-screen{display:none!important}
+  body.splashing #login-overlay .modal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body class="signature splashing">
+<!-- AÇILIŞ ANİMASYONU -->
+<div id="splash-screen" aria-hidden="true" title="Geçmek için tıkla">
+  <div class="splash-mark">
+    <svg viewBox="0 0 24 24">
+      <path class="splash-wave" pathLength="100" d="M3 12h3l3-7 5 14 3-7h4"/>
+    </svg>
+  </div>
+  <div class="splash-title">NIGSI 2</div>
+  <div class="splash-sub">SIGNATURE / AUDIO CONSOLE</div>
+  <div class="splash-bar"><i></i></div>
+  <div class="splash-skip mono">GEÇMEK İÇİN TIKLA</div>
+</div>
+
+<canvas id="matrix-canvas"></canvas>
+<div id="nudge-flash"><span>UYARI ALINDI</span></div>
+<div id="tea-toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8Zm3-4v2m4-2v2m4-2v2"/></svg>
+  <span id="tea-text"></span>
+</div>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="brand">
+    <div class="mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3l3-7 5 14 3-7h4"/></svg>
+    </div>
+    NIGSI 2
+  </div>
+  <div class="edition">SIGNATURE / AUDIO CONSOLE</div>
+  <div class="spacer"></div>
+  <span class="tag accent mono" id="top-room-tag">ODA #------</span>
+  <span class="tag" id="top-conn-tag"><i class="dot warn" id="top-conn-dot"></i> <span id="top-conn-text">Bağlantı bekleniyor</span></span>
+  <button class="icon" title="Ses ayarları" onclick="openSettingsModal()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg>
+  </button>
+</header>
+
+<!-- WORKSPACE -->
+<div class="workspace">
+
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar">
+    <div class="roomlabel">Çalışma alanı</div>
+    <div class="room">
+      <div class="roomicon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg>
+      </div>
+      <div style="min-width:0">
+        <strong id="side-room-title">NIGSI 2 Odası</strong>
+        <small id="side-room-sub">SHA-256 · #------</small>
+      </div>
+      <div class="spacer"></div>
+      <button class="icon small" title="Oda kodunu kopyala" onclick="copyRoomHash()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      </button>
+    </div>
+
+    <nav class="nav">
+      <button class="active" data-tab="chat" onclick="switchTab('chat')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11a8 8 0 0 1-8 8H8l-5 3 1-6a8 8 0 1 1 17-5Z"/></svg>
+        <span>Oda sohbeti</span>
+      </button>
+      <button data-tab="members" onclick="switchTab('members')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a7 7 0 0 1 14 0v2m1-16a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v2"/></svg>
+        <span>Katılımcılar</span>
+      </button>
+      <button data-tab="stream" onclick="switchTab('stream')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
+        <span>Ekran yayını</span>
+        <span class="live-pill hidden" id="nav-stream-pill">CANLI</span>
+      </button>
+    </nav>
+
+    <div class="sectionhead">
+      <h3>Sesli katılımcılar</h3>
+      <span class="tiny muted mono" id="member-count-pill">0 / 5</span>
+    </div>
+
+    <div id="users-list"></div>
+
+    <div class="sidefoot">
+      <div class="health">
+        <div class="row">
+          <i class="dot" id="health-dot"></i>
+          <b>Bağlantı durumu</b>
+          <div class="spacer"></div>
+          <button class="icon small" title="Ağı yenile & onar" onclick="manualResyncNetwork()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5m11 0A8 8 0 0 0 6 6M4 12a8 8 0 0 0 14 6"/></svg>
+          </button>
+        </div>
+        <div class="row tiny muted"><span>Ortalama gecikme</span><span class="spacer"></span><span class="mono" id="health-rtt" style="color:var(--good)">—</span></div>
+        <div class="row tiny muted"><span>Rota</span><span class="spacer"></span><span class="mono" id="health-route">Beklemede</span></div>
+        <div class="row tiny muted"><span>Paket kaybı</span><span class="spacer"></span><span class="mono" id="health-loss">0,0%</span></div>
+        <div class="row tiny muted"><span>Ses akışı</span><span class="spacer"></span><span class="mono" id="health-kbps">—</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CENTER MAIN -->
+  <main class="main">
+    <div class="mainheader">
+      <div>
+        <h1 id="main-room-title">NIGSI 2</h1>
+        <p><span class="dot" id="main-dot"></span> <span id="main-sub-text">Özel şifreli sesli görüşme</span></p>
+      </div>
+      <div class="spacer"></div>
+      <span class="tag mono" id="session-timer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span id="timer-text">00:00:00</span>
+      </span>
+      <button class="small" onclick="toggleStudio()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg>
+        <span>Ses stüdyosu</span>
+      </button>
+    </div>
+
+    <nav class="tabs">
+      <button data-tab="chat" class="active" onclick="switchTab('chat')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11a8 8 0 0 1-8 8H8l-5 3 1-6a8 8 0 1 1 17-5Z"/></svg>
+        <span>Sohbet</span>
+      </button>
+      <button data-tab="members" onclick="switchTab('members')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3"/><path d="M2 20v-2a7 7 0 0 1 14 0v2m1-16a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v2"/></svg>
+        <span>Katılımcılar</span>
+      </button>
+      <button data-tab="stream" onclick="switchTab('stream')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
+        <span>Yayın</span>
+      </button>
+    </nav>
+
+    <!-- DUAL-CHANNEL LIVE OSCILLOSCOPE -->
+    <section class="scope" id="scope">
+      <div class="scopehead">
+        <b>ÇİFT KANALLI SİNYAL</b>
+        <span class="dual-badge" id="osc-dual-badge">DUAL TX/RX</span>
+        <div class="spacer"></div>
+        <span class="key"><i></i> <span id="osc-tx-label">TX · Doğal</span></span>
+        <span class="key rx"><i></i> <span id="osc-rx-label">RX · Beklemede</span></span>
+        <button class="icon small" title="Osiloskopu gizle/göster" onclick="toggleOscilloscope()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+      </div>
+      <canvas id="wave"></canvas>
+    </section>
+
+    <!-- CHAT VIEW -->
+    <section class="view visible" id="chat">
+      <div class="chatlog" id="chatlog">
+        <div class="date">BUGÜN</div>
+      </div>
+
+      <div class="compose">
+        <div class="replybar" id="replybar">
+          <span id="replytext"></span>
+          <div class="spacer"></div>
+          <button class="icon small" onclick="clearReplyTarget()" title="Yanıtı iptal et">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+
+        <form class="composer" onsubmit="sendChatMessage(event)">
+          <button type="button" class="icon" title="P2P dosya ekle (Max 25 MB)" onclick="document.getElementById('file-input').click()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m8 13 7-7a3 3 0 0 1 4 4l-9 9a5 5 0 0 1-7-7l9-9"/></svg>
+          </button>
+          <button type="button" class="icon" title="Görsel ekle" onclick="document.getElementById('image-input').click()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="2"/><path d="m3 17 6-6 4 4 3-3 5 5"/></svg>
+          </button>
+          <input id="file-input" type="file" hidden onchange="handleFileUpload(event)">
+          <input id="image-input" type="file" accept="image/*" hidden onchange="handleImageUpload(event)">
+          <textarea id="chat-input" rows="1" placeholder="Odaya mesaj yaz… (`kod`, link veya Ctrl+V görsel)" autocomplete="off"></textarea>
+          <button class="primary" type="submit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4 20-7ZM11 13 22 2"/></svg>
+            <span>Gönder</span>
+          </button>
+        </form>
+
+        <div class="composefoot">
+          <span>Enter gönder · Shift+Enter alt satır · Ctrl+V görsel</span>
+          <button class="small" id="roulette-btn" onclick="startRoulette()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1"/><circle cx="16" cy="16" r="1"/><circle cx="12" cy="12" r="1"/></svg>
+            <span>Kader çarkı</span>
+          </button>
+          <span>Sürükle-bırak · 25 MB</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- MEMBERS VIEW -->
+    <section class="view" id="members">
+      <div class="membersview">
+        <div class="sectionhead">
+          <h3>Görüşmedeki kişiler</h3>
+          <span class="tag good" id="members-online-tag">0 çevrimiçi</span>
+        </div>
+        <div class="membergrid" id="member-grid"></div>
+      </div>
+    </section>
+
+    <!-- STREAM VIEW -->
+    <section class="view" id="stream">
+      <div class="streamarea">
+        <div class="sectionhead">
+          <h3 id="stream-title">Ekran yayını</h3>
+          <span class="tag" id="stream-status-tag">Yayın yok</span>
+        </div>
+
+        <div class="streamstage" id="stream-stage">
+          <video id="shared-screen" autoplay playsinline muted></video>
+          <div class="stream-empty" id="stream-empty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
+            <div>
+              <strong>Şu an aktif ekran paylaşımı yok</strong>
+              <p class="tiny muted" style="margin:4px 0 0">Yayın başlattığında veya karşı taraf paylaştığında burada görünür.</p>
+            </div>
+            <button class="primary small" onclick="handleScreenBtnClick()">Ekran paylaşımını başlat</button>
+          </div>
+        </div>
+
+        <div class="streamcontrols">
+          <span class="tag mono" id="stream-quality-tag">—</span>
+          <div class="spacer"></div>
+          <div id="stream-audio-wrap">
+            <button class="icon" id="stream-mute-btn" title="Yayın sesini sustur" onclick="toggleStreamMute()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>
+            </button>
+            <input type="range" id="stream-vol-slider" min="0" max="2" step="0.05" value="1" aria-label="Yayın sesi">
+            <span class="tiny mono muted" id="stream-vol-val">100%</span>
+          </div>
+          <button class="icon" title="Tam ekran" onclick="toggleStreamFullscreen()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- RIGHT INSPECTOR: SES STÜDYOSU -->
+  <aside class="inspector" id="inspector">
+    <div class="inspectorhead">
+      <div>
+        <h2>Ses stüdyosu</h2>
+        <p>Pro Gate ve gerçek zamanlı DSP</p>
+      </div>
+      <button class="icon" title="Ses aygıtları" onclick="openSettingsModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg>
+      </button>
+    </div>
+
+    <!-- PANEL 1: MİKROFON GİRİŞİ -->
+    <section class="panel">
+      <div class="paneltitle">
+        <span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg>
+          &nbsp;Mikrofon girişi
+        </span>
+        <span class="tag good" id="mic-status-tag"><i class="dot" id="mic-status-dot"></i> <span id="mic-status-text">Açık</span></span>
+      </div>
+
+      <div class="row tiny muted">
+        <span>Giriş seviyesi</span>
+        <div class="spacer"></div>
+        <span class="mono" id="mic-db-readout" style="color:var(--good)">-60 dB</span>
+      </div>
+
+      <div class="meter-wrap" title="Beyaz çizgi: Açılma eşiği · Taralı alan: 8 dB Histerezis">
+        <div class="meter" id="led-meter"></div>
+        <div class="meter-hyst" id="meter-hyst"></div>
+        <div class="meter-pin" id="meter-pin"></div>
+      </div>
+      <div class="scale mono"><span>-60</span><span>-40</span><span>-20</span><span>0 dB</span></div>
+
+      <div class="param">
+        <div class="row"><span>Giriş kazancı</span><output id="input-gain-out">100%</output></div>
+        <input id="input-gain-slider" type="range" min="0" max="150" value="100" step="5">
+      </div>
+    </section>
+
+    <!-- PANEL 2: PRO NOISE GATE -->
+    <section class="panel">
+      <div class="paneltitle">
+        <span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h2l3-8 4 16 4-12 3 4h2"/></svg>
+          &nbsp;Pro Noise Gate
+        </span>
+        <button class="switch on" id="gate-switch" role="switch" aria-checked="true" aria-label="Pro Noise Gate" onclick="toggleNoiseGate()"></button>
+      </div>
+
+      <div class="param" style="margin-top:4px">
+        <div class="row"><span>Açılış / Kapanış</span><output id="gate-db-out">-45 / -53 dB</output></div>
+        <input id="gate-slider" type="range" min="-58" max="-8" value="-45" step="1">
+      </div>
+
+      <div class="gate-tools">
+        <button id="gate-cal-btn" onclick="autoCalibrateGate()" title="1.5 sn sessiz kalarak oda gürültüsünü ölçer">Oto kalibre</button>
+        <button id="gate-hold-btn" onclick="cycleGateHold()" title="Cümle sonu tutma süresi">Hold: 400 ms</button>
+      </div>
+
+      <div class="row tiny muted" style="margin-top:10px">
+        <i class="dot" id="gate-state-dot"></i>
+        <span id="gate-state-text">18ms Lookahead · 8dB Histerezis</span>
+      </div>
+    </section>
+
+    <!-- PANEL 3: SES EFEKTLERİ -->
+    <section class="panel fx">
+      <div class="paneltitle">
+        <span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></svg>
+          &nbsp;Ses efektleri
+        </span>
+        <span class="tag accent" id="preset-label">Doğal</span>
+      </div>
+
+      <div class="presets" id="fx-preset-grid">
+        <button class="active" data-mode="normal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg>
+          <span>Doğal</span>
+        </button>
+        <button data-mode="feminine">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></svg>
+          <span>Kadınsı</span>
+        </button>
+        <button data-mode="radio">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-4m5 4v-8m5 8V8m5 12V4"/></svg>
+          <span>Telsiz</span>
+        </button>
+        <button data-mode="deep">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h2l3-8 4 16 4-12 3 4h2"/></svg>
+          <span>Derin</span>
+        </button>
+        <button data-mode="demon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/></svg>
+          <span>İblis</span>
+        </button>
+        <button data-mode="robot">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg>
+          <span>Robot</span>
+        </button>
+        <button data-mode="megaphone">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>
+          <span>Megafon</span>
+        </button>
+        <button data-mode="bunker">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg>
+          <span>Bunker</span>
+        </button>
+      </div>
+
+      <div class="param">
+        <div class="row"><span>Perde (Pitch)</span><output id="fx-pitch-out">0.0 st</output></div>
+        <input id="fx-pitch-slider" type="range" min="-12" max="12" value="0" step="0.5">
+      </div>
+      <div class="param">
+        <div class="row"><span>Ton (Formant)</span><output id="fx-tone-out">0</output></div>
+        <input id="fx-tone-slider" type="range" min="-10" max="10" value="0" step="1">
+      </div>
+      <div class="param">
+        <div class="row"><span>Efekt yoğunluğu</span><output id="fx-mix-out">100%</output></div>
+        <input id="fx-mix-slider" type="range" min="0" max="100" value="100" step="5">
+      </div>
+
+      <label class="fx-check">
+        <input type="checkbox" id="radio-beep-chk" checked>
+        <span>Telsiz Roger Beep (kapanış bip)</span>
+      </label>
+
+      <div class="row" style="margin-top:12px">
+        <button class="small" id="self-monitor-btn" onclick="toggleSelfMonitor()" style="flex:1;background:var(--raised);border-color:var(--line)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-3a9 9 0 0 1 18 0v3M3 14v4a2 2 0 0 0 2 2h3v-8H5a2 2 0 0 0-2 2Zm18 0v4a2 2 0 0 1-2 2h-3v-8h3a2 2 0 0 1 2 2Z"/></svg>
+          <span>Kendini dinle</span>
+        </button>
+        <button class="small" onclick="applyVoicePreset('normal')" style="background:var(--raised);border-color:var(--line)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5m11 0A8 8 0 0 0 6 6M4 12a8 8 0 0 0 14 6"/></svg>
+          <span>Sıfırla</span>
+        </button>
+      </div>
+    </section>
+
+    <div class="footnote mono" id="dsp-footnote">NIGSI 2 · DSP bekleniyor</div>
+  </aside>
+</div>
+
+<!-- BOTTOM CONTROL BAR -->
+<footer class="bottom">
+  <div class="self">
+    <div class="avatar" id="self-avatar" style="--av:#6d4758">?</div>
+    <div style="min-width:0">
+      <b id="self-name">Operatör</b>
+      <small id="self-state">● Oturum bekleniyor</small>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="active" id="mic-btn" onclick="toggleMute()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg>
+      <span>Mikrofon</span>
+    </button>
+    <button class="active" id="deafen-btn" onclick="toggleDeafen()" title="Gelen sesleri aç/kapat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-3a9 9 0 0 1 18 0v3M3 14v4a2 2 0 0 0 2 2h3v-8H5a2 2 0 0 0-2 2Zm18 0v4a2 2 0 0 1-2 2h-3v-8h3a2 2 0 0 1 2 2Z"/></svg>
+      <span>Dinleme</span>
+    </button>
+    <button id="afk-btn" onclick="toggleAFK()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/></svg>
+      <span>AFK</span>
+    </button>
+    <button id="screen-btn" onclick="handleScreenBtnClick()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
+      <span>Yayın</span>
+    </button>
+    <button onclick="toggleStudio()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/></svg>
+      <span>Ses FX</span>
+    </button>
+    <button class="danger" onclick="disconnectAndReload()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5m5 5H3m11-9h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/></svg>
+      <span>Ayrıl</span>
+    </button>
+  </div>
+
+  <div class="bottomstatus">
+    <i class="dot" id="bottom-dot"></i>
+    <span id="bottom-status-text">Hazır</span>
+    <span class="mono" id="bottom-rate">48 kHz</span>
+  </div>
+</footer>
+
+<!-- LOGIN MODAL (AÇILIŞ EKRANI) -->
+<div class="overlay show" id="login-overlay">
+  <div class="modal">
+    <div class="row">
+      <div class="brand">
+        <div class="mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3l3-7 5 14 3-7h4"/></svg>
+        </div>
+        NIGSI 2
+      </div>
+      <span class="tag accent">P2P · SHA-256</span>
+    </div>
+
+    <h2 style="margin-top:24px">Sesli görüşmeye katıl</h2>
+    <p>Özel odana bağlan. Aynı oda anahtarını giren kişiler otomatik aynı şifreli P2P odasında buluşur.</p>
+
+    <form onsubmit="startSystem(event)">
+      <label for="username">Kullanıcı adı</label>
+      <input id="username" placeholder="Operatör ID" maxlength="15" autocomplete="off" required>
+
+      <label for="password">Oda anahtarı</label>
+      <input id="password" type="password" placeholder="En az 4 karakter" required>
+
+      <div class="errbox" id="login-error"></div>
+
+      <button class="primary" id="login-btn" type="submit">
+        <span>Odaya katıl</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+    </form>
+
+    <p class="tiny muted" style="margin-top:14px">NIGSI 2 Signature Console · Sunucusuz WebRTC ses, ekran yayını ve P2P dosya aktarımı</p>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL (GERÇEK AYGİT & FİLTRE SEÇİMİ) -->
+<div class="overlay" id="settings-modal">
+  <div class="modal">
+    <div class="row">
+      <h2>Ses ayarları</h2>
+      <button class="icon" onclick="hideModal('settings-modal')" title="Kapat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <p>Bağlantıyı koparmadan mikrofon, çıkış aygıtı ve tarayıcı ses işlemelerini değiştir.</p>
+
+    <label for="mic-device-select">Mikrofon</label>
+    <select id="mic-device-select"><option value="">Varsayılan mikrofon</option></select>
+
+    <label for="out-device-select">Çıkış aygıtı</label>
+    <select id="out-device-select"><option value="">Varsayılan çıkış</option></select>
+
+    <label class="checkline"><input type="checkbox" id="set-ns" checked> Tarayıcı gürültü bastırma</label>
+    <label class="checkline"><input type="checkbox" id="set-ec" checked> Yankı engelleme (Echo Cancellation)</label>
+    <label class="checkline"><input type="checkbox" id="set-agc" checked> Otomatik kazanç kontrolü (AGC)</label>
+
+    <button class="primary" onclick="applyAudioSettings()">Ayarları uygula</button>
+  </div>
+</div>
+
+<!-- STREAM MODAL -->
+<div class="overlay" id="stream-modal">
+  <div class="modal">
+    <div class="row">
+      <h2>Yayın ayarları</h2>
+      <button class="icon" onclick="hideModal('stream-modal')" title="Kapat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <p>Ekran paylaşımı için çözünürlük, kare hızı ve bit hızını seç.</p>
+
+    <label for="stream-res">Çözünürlük</label>
+    <select id="stream-res">
+      <option value="1080" selected>1080p (Önerilen)</option>
+      <option value="720">720p (Düşük bant)</option>
+      <option value="native">Doğal çözünürlük</option>
+    </select>
+
+    <label for="stream-fps">Kare hızı</label>
+    <select id="stream-fps">
+      <option value="60" selected>60 FPS</option>
+      <option value="30">30 FPS</option>
+    </select>
+
+    <label for="stream-bitrate">Bit hızı</label>
+    <select id="stream-bitrate">
+      <option value="5000000" selected>5 Mbps</option>
+      <option value="2500000">2,5 Mbps</option>
+      <option value="8000000">8 Mbps</option>
+    </select>
+
+    <label class="checkline"><input type="checkbox" id="stream-audio-chk" checked> Sistem / uygulama sesini paylaş</label>
+    <button class="primary" onclick="confirmStartScreenShare()">Yayını başlat</button>
+  </div>
+</div>
+
+<!-- ROULETTE OVERLAY -->
+<div class="overlay" id="roulette-overlay">
+  <div class="roulette-card">
+    <div class="roulette-label">Kader çarkı</div>
+    <div id="roulette-name">BEKLENİYOR...</div>
+  </div>
+</div>
+
+<!-- LIGHTBOX -->
+<div class="overlay" id="lightbox" onclick="hideModal('lightbox')">
+  <img id="lightbox-img" alt="Önizleme">
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast" role="status"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const CONFIG = {
+  MAX_SLOTS: 5,
+  REMOTE_VOICE_THRESHOLD: 10,
+  GATE_LOOKAHEAD_MS: 18,
+  GATE_HYSTERESIS_DB: 8,
+  GATE_HOLD_OPTIONS: [250, 400, 600],
+  RADIO_MIN_TALK_MS: 240,
+  HEAL_COOLDOWN_MS: 8000,
+  MAX_IMAGE_DIM: 1280,
+  MAX_IMAGE_BYTES: 220 * 1024,
+  MAX_FILE_BYTES: 25 * 1024 * 1024,
+  CHUNK_SIZE: 16 * 1024,
+  MAX_BUFFERED_AMOUNT: 256 * 1024,
+  AVATAR_COLORS: ['#6d4758','#535f91','#735675','#366b69','#7d5a4f','#4c627a'],
+  ICE_SERVERS: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' }
+  ]
+};
+
+const VOICE_PRESETS = {
+  normal:    { label:'Doğal',   pitch:0,    tone:0,  mix:100, hpf:75,  lpf:18000, mid1Freq:400,  mid1Gain:0,    mid1Q:1.0, mid2Freq:2500, mid2Gain:0,    mid2Q:1.0, airFreq:6000, airGain:0,    drive:0,    ringMix:0,    ringFreq:70, combMix:0,    reverbMix:0,    radioNoise:0 },
+  feminine:  { label:'Kadınsı', pitch:5.0,  tone:4,  mix:100, hpf:205, lpf:13500, mid1Freq:410,  mid1Gain:-5.5, mid1Q:1.1, mid2Freq:2550, mid2Gain:5.0,  mid2Q:1.3, airFreq:5200, airGain:4.5,  drive:0,    ringMix:0,    ringFreq:70, combMix:0,    reverbMix:0.04, radioNoise:0 },
+  radio:     { label:'Telsiz',  pitch:0,    tone:2,  mix:100, hpf:460, lpf:2750,  mid1Freq:1150, mid1Gain:4.5,  mid1Q:1.4, mid2Freq:2100, mid2Gain:3.5,  mid2Q:1.8, airFreq:5000, airGain:-8,   drive:0.42, ringMix:0,    ringFreq:70, combMix:0,    reverbMix:0,    radioNoise:0.018 },
+  deep:      { label:'Derin',   pitch:-4.5, tone:-3, mix:100, hpf:55,  lpf:5200,  mid1Freq:135,  mid1Gain:6.0,  mid1Q:0.9, mid2Freq:1800, mid2Gain:-2.0, mid2Q:1.0, airFreq:5500, airGain:-3.5, drive:0.1,  ringMix:0,    ringFreq:70, combMix:0,    reverbMix:0.06, radioNoise:0 },
+  demon:     { label:'İblis',   pitch:-6.5, tone:-4, mix:100, hpf:65,  lpf:3900,  mid1Freq:170,  mid1Gain:7.0,  mid1Q:1.0, mid2Freq:950,  mid2Gain:3.0,  mid2Q:1.2, airFreq:4500, airGain:-5,   drive:0.55, ringMix:0.28, ringFreq:42, combMix:0.15, reverbMix:0.34, radioNoise:0 },
+  robot:     { label:'Robot',   pitch:0,    tone:2,  mix:100, hpf:240, lpf:6200,  mid1Freq:800,  mid1Gain:3.0,  mid1Q:1.5, mid2Freq:2200, mid2Gain:4.0,  mid2Q:1.5, airFreq:6000, airGain:2,    drive:0.25, ringMix:0.62, ringFreq:78, combMix:0.52, reverbMix:0.08, radioNoise:0 },
+  megaphone: { label:'Megafon', pitch:0.5,  tone:5,  mix:100, hpf:720, lpf:3200,  mid1Freq:1550, mid1Gain:7.5,  mid1Q:1.6, mid2Freq:2600, mid2Gain:5.0,  mid2Q:1.6, airFreq:5500, airGain:-9,   drive:0.72, ringMix:0,    ringFreq:70, combMix:0,    reverbMix:0.16, radioNoise:0.008 },
+  bunker:    { label:'Bunker',  pitch:-0.5, tone:-2, mix:100, hpf:120, lpf:4800,  mid1Freq:320,  mid1Gain:3.5,  mid1Q:1.0, mid2Freq:1600, mid2Gain:1.5,  mid2Q:1.0, airFreq:5000, airGain:-4,   drive:0.08, ringMix:0,    ringFreq:70, combMix:0,    reverbMix:0.58, radioNoise:0 }
+};
+
+const storedHold = parseInt(localStorage.getItem('nigsi_gate_hold') || '400', 10);
+const state = {
+  peer: null,
+  roomPrefix: '',
+  roomHashShort: '',
+  mySlot: 0,
+  myId: '',
+  myName: '',
+  sessionStartTs: 0,
+  isMuted: false,
+  isDeafened: false,
+  isAFK: false,
+  isListenerOnly: false,
+  isActiveInTab: false,
+  anotherTabActive: false,
+  // Audio Settings
+  selectedMicId: '',
+  selectedOutId: '',
+  audioConstraints: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+  // Audio Chain
+  rawMicStream: null,
+  localStream: null,
+  audioCtx: null,
+  micSourceNode: null,
+  inputGainNode: null,
+  inputGainPct: parseInt(localStorage.getItem('nigsi_input_gain') || '100', 10),
+  proGate: null,
+  micFallbackAnalyser: null,
+  micFallbackData: null,
+  micFallbackGain: null,
+  micPostMixNode: null,
+  micPostAnalyser: null,
+  micPostOscData: null,
+  micDestNode: null,
+  monitorGain: null,
+  selfMonitorOn: false,
+  remoteMixAnalyser: null,
+  remoteOscData: null,
+  dsp: null,
+  dspEngineType: 'none',
+  voiceMode: 'normal',
+  fxPitch: 0,
+  fxTone: 0,
+  fxMix: 100,
+  radioBeepEnabled: true,
+  // Pro Gate
+  gateEnabled: localStorage.getItem('nigsi_gate_enabled') !== 'false',
+  gateThresholdDb: Math.max(-58, Math.min(-8, parseFloat(localStorage.getItem('nigsi_gate_db') || '-45'))),
+  gateHoldMs: CONFIG.GATE_HOLD_OPTIONS.includes(storedHold) ? storedHold : 400,
+  gateOpen: false,
+  gateOpenedAt: 0,
+  gateLastAboveTs: 0,
+  calibrating: false,
+  calibSamples: [],
+  // Oscilloscope
+  oscCollapsed: false,
+  oscRafId: null,
+  oscLastFrameTs: 0,
+  // Peers & Streams
+  peers: new Map(),
+  screenStream: null,
+  screenQuality: { res: '1080', fps: 60, bitrate: 5000000, audio: true },
+  screenCalls: new Map(),
+  incomingScreenCall: null,
+  screenSourceNode: null,
+  screenGainNode: null,
+  screenVolume: 1.0,
+  screenMuted: false,
+  // Chat & Files
+  messages: new Map(),
+  replyingTo: null,
+  incomingFiles: new Map(),
+  cooldowns: new Map(),
+  // Timers
+  toastTimer: null,
+  teaTimer: null,
+  sessionTimerId: null,
+  voiceLoopId: null,
+  statsLoopId: null,
+  matrixIntervalId: null,
+  matrixTimeoutId: null,
+  reconnectTimer: null,
+  reconnectAttempt: 0
+};
+
+// --- INITIAL UI SETUP ---
+const meterEl = $('led-meter');
+for (let i = 0; i < 24; i++) meterEl.appendChild(document.createElement('i'));
+const meterBars = Array.from(meterEl.children);
+
+const savedName = localStorage.getItem('nigsi_username');
+if (savedName) $('username').value = savedName;
+
+$('input-gain-slider').value = String(state.inputGainPct);
+$('input-gain-out').textContent = `${state.inputGainPct}%`;
+$('gate-slider').value = String(state.gateThresholdDb);
+updateGateUI();
+
+$('input-gain-slider').addEventListener('input', (e) => {
+  state.inputGainPct = parseInt(e.target.value, 10);
+  $('input-gain-out').textContent = `${state.inputGainPct}%`;
+  localStorage.setItem('nigsi_input_gain', String(state.inputGainPct));
+  if (state.inputGainNode && state.audioCtx) {
+    state.inputGainNode.gain.setTargetAtTime(state.inputGainPct / 100, state.audioCtx.currentTime, 0.02);
+  }
+});
+
+$('gate-slider').addEventListener('input', (e) => {
+  state.gateThresholdDb = parseFloat(e.target.value);
+  localStorage.setItem('nigsi_gate_db', String(state.gateThresholdDb));
+  updateGateUI();
+  syncGateParams();
+});
+
+$('fx-preset-grid').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-mode]');
+  if (btn) applyVoicePreset(btn.dataset.mode);
+});
+
+$('fx-pitch-slider').addEventListener('input', (e) => {
+  state.fxPitch = parseFloat(e.target.value);
+  $('fx-pitch-out').textContent = `${state.fxPitch > 0 ? '+' : ''}${state.fxPitch.toFixed(1)} st`;
+  applyDspParameters();
+});
+$('fx-tone-slider').addEventListener('input', (e) => {
+  state.fxTone = parseFloat(e.target.value);
+  $('fx-tone-out').textContent = `${state.fxTone > 0 ? '+' : ''}${state.fxTone}`;
+  applyDspParameters();
+});
+$('fx-mix-slider').addEventListener('input', (e) => {
+  state.fxMix = parseInt(e.target.value, 10);
+  $('fx-mix-out').textContent = `${state.fxMix}%`;
+  applyDspParameters();
+});
+$('radio-beep-chk').addEventListener('change', (e) => { state.radioBeepEnabled = e.target.checked; });
+
+$('stream-vol-slider').addEventListener('input', (e) => {
+  const val = parseFloat(e.target.value);
+  state.screenVolume = val;
+  if (val > 0 && state.screenMuted) { state.screenMuted = false; updateStreamMuteUI(); }
+  $('stream-vol-val').textContent = `${Math.round(val * 100)}%`;
+  applyStreamAudioGain();
+});
+
+// Chat textarea (Enter send, Shift+Enter newline)
+const chatInput = $('chat-input');
+chatInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatMessage(); }
+  else if (e.key === 'Escape' && state.replyingTo) clearReplyTarget();
+});
+chatInput.addEventListener('input', () => {
+  chatInput.style.height = 'auto';
+  chatInput.style.height = Math.min(chatInput.scrollHeight, 110) + 'px';
+});
+
+// Ctrl+V image paste
+window.addEventListener('paste', (e) => {
+  if (!state.isActiveInTab) return;
+  const items = e.clipboardData?.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type && item.type.startsWith('image/')) {
+      e.preventDefault();
+      const file = item.getAsFile();
+      if (file) sendClipboardOrUploadedImage(file, true);
+      return;
+    }
+  }
+});
+
+// Drag & Drop P2P files
+const chatView = $('chat');
+['dragenter','dragover'].forEach(ev => chatView.addEventListener(ev, e => { e.preventDefault(); chatView.classList.add('drag-over'); }));
+['dragleave','drop'].forEach(ev => chatView.addEventListener(ev, e => { e.preventDefault(); chatView.classList.remove('drag-over'); }));
+chatView.addEventListener('drop', (e) => {
+  const file = e.dataTransfer?.files?.[0];
+  if (file) sendFileP2P(file);
+});
+
+// Modals dismiss (except login when not connected)
+['settings-modal','stream-modal'].forEach(id => {
+  $(id).addEventListener('click', e => { if (e.target === $(id)) hideModal(id); });
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') ['settings-modal','stream-modal','lightbox'].forEach(hideModal);
+});
+
+// Tab lock
+const tabLockChannel = new BroadcastChannel('nigsi2_tab_lock');
+tabLockChannel.onmessage = (e) => {
+  if (e.data === 'ping' && state.isActiveInTab) tabLockChannel.postMessage('pong');
+  if (e.data === 'pong') state.anotherTabActive = true;
+};
+tabLockChannel.postMessage('ping');
+
+window.addEventListener('resize', () => resizeOscCanvas());
+window.addEventListener('beforeunload', () => cleanupAll());
+
+// --- HELPERS ---
+function notify(msg, type = 'info') {
+  const t = $('toast');
+  t.className = `toast ${type} show`;
+  t.textContent = msg;
+  clearTimeout(state.toastTimer);
+  state.toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+function showModal(id) { $(id).classList.add('show'); }
+function hideModal(id) { $(id).classList.remove('show'); }
+
+function switchTab(t) {
+  document.querySelectorAll('.view').forEach(e => e.classList.toggle('visible', e.id === t));
+  document.querySelectorAll('[data-tab]').forEach(e => e.classList.toggle('active', e.dataset.tab === t));
+}
+
+function toggleStudio() {
+  if (innerWidth <= 860) {
+    $('inspector').classList.toggle('open');
+  } else {
+    $('inspector').scrollTo({ top: 0, behavior: 'smooth' });
+    $('inspector').animate([{ opacity: .65 }, { opacity: 1 }], { duration: 240 });
+  }
+}
+
+function avatarColor(name) {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return CONFIG.AVATAR_COLORS[h % CONFIG.AVATAR_COLORS.length];
+}
+
+function formatBytes(b) {
+  if (b < 1024) return `${b} B`;
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+  return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function formatTime(ts = Date.now()) {
+  const d = new Date(ts);
+  return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+function generateMsgId() { return `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,6)}`; }
+
+function copyTextSafe(text, label = 'Kopyalandı') {
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).then(() => notify(label, 'good')).catch(() => fallbackCopy(text, label));
+  } else fallbackCopy(text, label);
+}
+function fallbackCopy(text, label) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); notify(label, 'good'); } catch (_) {}
+  ta.remove();
+}
+function copyRoomHash() {
+  if (!state.roomHashShort) return;
+  copyTextSafe(`#${state.roomHashShort}`, `Oda kodu #${state.roomHashShort} kopyalandı`);
+}
+
+function showLoginError(msg) {
+  const box = $('login-error');
+  box.textContent = msg;
+  box.classList.add('show');
+  $('login-btn').disabled = false;
+  showModal('login-overlay');
+}
+
+function canDoAction(key, minutes) {
+  const now = Date.now(), last = state.cooldowns.get(key) || 0, limit = minutes * 60 * 1000;
+  if (now - last < limit) {
+    notify(`Limit: ${Math.ceil((limit - (now - last)) / 60000)} dk bekle.`, 'warn');
+    return false;
+  }
+  state.cooldowns.set(key, now);
+  return true;
+}
+
+function cleanupAll() {
+  if (state.voiceLoopId) clearInterval(state.voiceLoopId);
+  if (state.statsLoopId) clearInterval(state.statsLoopId);
+  if (state.sessionTimerId) clearInterval(state.sessionTimerId);
+  if (state.oscRafId) cancelAnimationFrame(state.oscRafId);
+  if (state.reconnectTimer) clearTimeout(state.reconnectTimer);
+  cleanupIncomingScreenAudio();
+  state.peers.forEach((_, id) => removeRemotePeer(id, true));
+  if (state.screenStream) state.screenStream.getTracks().forEach(t => t.stop());
+  if (state.rawMicStream) state.rawMicStream.getTracks().forEach(t => t.stop());
+  if (state.localStream) state.localStream.getTracks().forEach(t => t.stop());
+  if (state.peer && !state.peer.destroyed) state.peer.destroy();
+}
+
+function disconnectAndReload() {
+  cleanupAll();
+  window.location.reload();
+}
+
+// --- SHA-256 (Web Crypto + Pure JS fallback) ---
+async function computeSHA256(input) {
+  const bytes = new TextEncoder().encode(input);
+  if (window.crypto?.subtle) {
+    try {
+      const digest = await window.crypto.subtle.digest('SHA-256', bytes);
+      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2,'0')).join('');
+    } catch (_) {}
+  }
+  const K = [
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  ];
+  const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const rotr = (n, x) => (x >>> n) | (x << (32 - n));
+  const len = bytes.length, totalLen = Math.ceil((len + 9) / 64) * 64;
+  const buf = new Uint8Array(totalLen); buf.set(bytes); buf[len] = 0x80;
+  const view = new DataView(buf.buffer), bitLen = len * 8;
+  view.setUint32(totalLen - 8, Math.floor(bitLen / 0x100000000), false);
+  view.setUint32(totalLen - 4, bitLen >>> 0, false);
+  const w = new Uint32Array(64);
+  for (let off = 0; off < totalLen; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = view.getUint32(off + i * 4, false);
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(7,w[i-15]) ^ rotr(18,w[i-15]) ^ (w[i-15] >>> 3);
+      const s1 = rotr(17,w[i-2]) ^ rotr(19,w[i-2]) ^ (w[i-2] >>> 10);
+      w[i] = (w[i-16] + s0 + w[i-7] + s1) >>> 0;
+    }
+    let [a,b,c,d,e,f,g,h] = H;
+    for (let i = 0; i < 64; i++) {
+      const S1 = rotr(6,e) ^ rotr(11,e) ^ rotr(25,e);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
+      const S0 = rotr(2,a) ^ rotr(13,a) ^ rotr(22,a);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) >>> 0;
+      h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+    }
+    H[0]=(H[0]+a)>>>0; H[1]=(H[1]+b)>>>0; H[2]=(H[2]+c)>>>0; H[3]=(H[3]+d)>>>0;
+    H[4]=(H[4]+e)>>>0; H[5]=(H[5]+f)>>>0; H[6]=(H[6]+g)>>>0; H[7]=(H[7]+h)>>>0;
+  }
+  return H.map(v => v.toString(16).padStart(8,'0')).join('');
+}
+
+// --- SFX ---
+function playSfx(type) {
+  if (!state.audioCtx || state.audioCtx.state !== 'running') return;
+  const osc = state.audioCtx.createOscillator(), gain = state.audioCtx.createGain();
+  osc.connect(gain); gain.connect(state.audioCtx.destination);
+  const now = state.audioCtx.currentTime;
+
+  if (type === 'join') {
+    osc.type = 'sine'; osc.frequency.setValueAtTime(520, now); osc.frequency.exponentialRampToValueAtTime(980, now + 0.11);
+    gain.gain.setValueAtTime(0.045, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    osc.start(now); osc.stop(now + 0.13);
+  } else if (type === 'leave') {
+    osc.type = 'sine'; osc.frequency.setValueAtTime(880, now); osc.frequency.exponentialRampToValueAtTime(440, now + 0.11);
+    gain.gain.setValueAtTime(0.045, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    osc.start(now); osc.stop(now + 0.13);
+  } else if (type === 'msg') {
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(760, now);
+    gain.gain.setValueAtTime(0.022, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.start(now); osc.stop(now + 0.1);
+  } else if (type === 'nudge') {
+    osc.type = 'square'; osc.frequency.setValueAtTime(320, now); osc.frequency.setValueAtTime(820, now + 0.1); osc.frequency.setValueAtTime(320, now + 0.2);
+    gain.gain.setValueAtTime(0.075, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+    osc.start(now); osc.stop(now + 0.44);
+  } else if (type === 'tea') {
+    osc.type = 'sine'; osc.frequency.setValueAtTime(440, now); osc.frequency.exponentialRampToValueAtTime(740, now + 0.28);
+    gain.gain.setValueAtTime(0.04, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+    osc.start(now); osc.stop(now + 0.32);
+  } else if (type === 'easter') {
+    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(220, now); osc.frequency.exponentialRampToValueAtTime(880, now + 1.8);
+    gain.gain.setValueAtTime(0.035, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 1.85);
+    osc.start(now); osc.stop(now + 1.9);
+  } else if (type === 'roulette_tick') {
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(1100, now);
+    gain.gain.setValueAtTime(0.025, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+    osc.start(now); osc.stop(now + 0.05);
+  } else if (type === 'roulette_win') {
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(523, now); osc.frequency.setValueAtTime(784, now + 0.16);
+    gain.gain.setValueAtTime(0.05, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+    osc.start(now); osc.stop(now + 0.68);
+  }
+}
+
+function triggerEasterEgg() {
+  if (state.matrixIntervalId) clearInterval(state.matrixIntervalId);
+  if (state.matrixTimeoutId) clearTimeout(state.matrixTimeoutId);
+  playSfx('easter');
+  const c = $('matrix-canvas'), ctx = c.getContext('2d');
+  c.width = innerWidth; c.height = innerHeight; c.style.display = 'block'; c.style.opacity = '1';
+  const chars = 'NIGSI2 REVERE 0101', fontSize = 15, drops = new Array(Math.ceil(c.width / fontSize)).fill(1);
+  state.matrixIntervalId = setInterval(() => {
+    ctx.fillStyle = 'rgba(18,17,20,0.12)'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = '#e77991'; ctx.font = `600 ${fontSize}px Consolas,monospace`;
+    for (let i = 0; i < drops.length; i++) {
+      ctx.fillText(chars[Math.floor(Math.random() * chars.length)], i * fontSize, drops[i] * fontSize);
+      if (drops[i] * fontSize > c.height && Math.random() > 0.975) drops[i] = 0;
+      drops[i]++;
+    }
+  }, 35);
+  state.matrixTimeoutId = setTimeout(() => {
+    c.style.opacity = '0';
+    state.matrixTimeoutId = setTimeout(() => { clearInterval(state.matrixIntervalId); state.matrixIntervalId = null; c.style.display = 'none'; }, 1000);
+  }, 4500);
+}
+
+// --- AUDIO WORKLET: PRO NOISE GATE (18ms Lookahead + 8dB Hysteresis + 130Hz Sidechain HPF) + PITCH SHIFTER ---
+const PRO_DSP_WORKLET_CODE = `
+class NigsiProGate extends AudioWorkletProcessor {
+  static get parameterDescriptors() {
+    return [
+      { name:'openDb', defaultValue:-45, minValue:-65, maxValue:-4, automationRate:'k-rate' },
+      { name:'hystDb', defaultValue:8, minValue:2, maxValue:18, automationRate:'k-rate' },
+      { name:'holdMs', defaultValue:400, minValue:80, maxValue:1000, automationRate:'k-rate' },
+      { name:'bypass', defaultValue:0, minValue:0, maxValue:1, automationRate:'k-rate' },
+      { name:'forceMute', defaultValue:0, minValue:0, maxValue:1, automationRate:'k-rate' }
+    ];
+  }
+  constructor() {
+    super();
+    this.bufSize = 4096; this.mask = 4095;
+    this.delayBuf = new Float32Array(this.bufSize);
+    this.writeIdx = 0;
+    this.lookaheadSamples = Math.min(2048, Math.round(sampleRate * 0.018));
+    const rc = 1.0 / (2.0 * Math.PI * 130.0), dt = 1.0 / sampleRate;
+    this.alphaHP = rc / (rc + dt);
+    this.prevX = 0; this.prevHP = 0;
+    this.detAtt = Math.exp(-1.0 / (sampleRate * 0.002));
+    this.detRel = Math.exp(-1.0 / (sampleRate * 0.045));
+    this.env = 0;
+    this.gainAtt = Math.exp(-1.0 / (sampleRate * 0.004));
+    this.gainRel = Math.exp(-1.0 / (sampleRate * 0.160));
+    this.gain = 0; this.isOpen = false; this.holdCounter = 0;
+    this.reportInterval = Math.max(512, Math.round(sampleRate / 32));
+    this.sampleCount = 0; this.windowPeakEnv = 0;
+  }
+  process(inputs, outputs, parameters) {
+    const input = inputs[0]?.[0], output = outputs[0]?.[0];
+    if (!output) return true;
+    if (!input) { output.fill(0); return true; }
+    const openDb = parameters.openDb[0], closeDb = openDb - parameters.hystDb[0];
+    const holdSamples = Math.round(sampleRate * (parameters.holdMs[0] / 1000.0));
+    const bypass = parameters.bypass[0] >= 0.5, forceMute = parameters.forceMute[0] >= 0.5;
+    const buf = this.delayBuf, mask = this.mask, la = this.lookaheadSamples;
+    for (let i = 0; i < output.length; i++) {
+      const x = input[i];
+      const hp = this.alphaHP * (this.prevHP + x - this.prevX);
+      this.prevX = x; this.prevHP = hp;
+      const a = Math.abs(hp);
+      this.env = a > this.env ? (this.detAtt * this.env + (1 - this.detAtt) * a) : (this.detRel * this.env + (1 - this.detRel) * a);
+      if (this.env > this.windowPeakEnv) this.windowPeakEnv = this.env;
+      const db = 20.0 * Math.log10(this.env > 1e-5 ? this.env : 1e-5);
+      if (forceMute) { this.isOpen = false; this.holdCounter = 0; }
+      else if (bypass) { this.isOpen = true; this.holdCounter = holdSamples; }
+      else {
+        if (!this.isOpen) { if (db >= openDb) { this.isOpen = true; this.holdCounter = holdSamples; } }
+        else { if (db >= closeDb) this.holdCounter = holdSamples; else if (this.holdCounter > 0) this.holdCounter--; else this.isOpen = false; }
+      }
+      const targetGain = forceMute ? 0.0 : (bypass ? 1.0 : (this.isOpen ? 1.0 : 0.0));
+      this.gain = targetGain > this.gain ? (this.gainAtt * this.gain + (1 - this.gainAtt) * targetGain) : (this.gainRel * this.gain + (1 - this.gainRel) * targetGain);
+      buf[this.writeIdx] = x;
+      const delayed = buf[(this.writeIdx - la) & mask];
+      this.writeIdx = (this.writeIdx + 1) & mask;
+      output[i] = forceMute ? 0.0 : (delayed * this.gain);
+      this.sampleCount++;
+      if (this.sampleCount >= this.reportInterval) {
+        const repDb = 20.0 * Math.log10(this.windowPeakEnv > 1e-5 ? this.windowPeakEnv : 1e-5);
+        this.port.postMessage({ db: repDb, open: this.isOpen });
+        this.sampleCount = 0; this.windowPeakEnv = 0;
+      }
+    }
+    return true;
+  }
+}
+
+class NigsiPitchShifter extends AudioWorkletProcessor {
+  static get parameterDescriptors() {
+    return [{ name:'pitchRatio', defaultValue:1.0, minValue:0.5, maxValue:2.0, automationRate:'k-rate' }];
+  }
+  constructor() {
+    super();
+    this.bufSize = 8192; this.mask = 8191; this.winSize = 2048;
+    this.buf = new Float32Array(this.bufSize);
+    this.writeIdx = 0; this.phase = 0; this.smoothRatio = 1.0;
+  }
+  process(inputs, outputs, parameters) {
+    const input = inputs[0]?.[0], output = outputs[0]?.[0];
+    if (!output) return true;
+    if (!input) { output.fill(0); return true; }
+    const targetRatio = parameters.pitchRatio[0], buf = this.buf, mask = this.mask, win = this.winSize;
+    for (let i = 0; i < output.length; i++) {
+      this.smoothRatio += (targetRatio - this.smoothRatio) * 0.0025;
+      const s = input[i]; buf[this.writeIdx] = s;
+      if (Math.abs(this.smoothRatio - 1.0) < 0.004) output[i] = s;
+      else {
+        this.phase += (1.0 - this.smoothRatio) / win;
+        if (this.phase < 0) this.phase += 1.0; else if (this.phase >= 1.0) this.phase -= 1.0;
+        let p2 = this.phase + 0.5; if (p2 >= 1.0) p2 -= 1.0;
+        const r1 = this.writeIdx - (this.phase * win + 32), i1a = Math.floor(r1) & mask, f1 = r1 - Math.floor(r1);
+        const v1 = buf[i1a] + (buf[(i1a + 1) & mask] - buf[i1a]) * f1;
+        const r2 = this.writeIdx - (p2 * win + 32), i2a = Math.floor(r2) & mask, f2 = r2 - Math.floor(r2);
+        const v2 = buf[i2a] + (buf[(i2a + 1) & mask] - buf[i2a]) * f2;
+        const w1 = 0.5 * (1.0 - Math.cos(6.28318530718 * this.phase));
+        output[i] = v1 * w1 + v2 * (1.0 - w1);
+      }
+      this.writeIdx = (this.writeIdx + 1) & mask;
+    }
+    return true;
+  }
+}
+registerProcessor('nigsi-pro-gate', NigsiProGate);
+registerProcessor('nigsi-pitch-shifter', NigsiPitchShifter);
+`;
+
+async function loadWorkletNodes(ctx) {
+  if (ctx.audioWorklet && typeof AudioWorkletNode !== 'undefined') {
+    try {
+      const blob = new Blob([PRO_DSP_WORKLET_CODE], { type: 'application/javascript' });
+      const url = URL.createObjectURL(blob);
+      await ctx.audioWorklet.addModule(url);
+      URL.revokeObjectURL(url);
+      const gateNode = new AudioWorkletNode(ctx, 'nigsi-pro-gate', { numberOfInputs:1, numberOfOutputs:1, outputChannelCount:[1] });
+      const pitchNode = new AudioWorkletNode(ctx, 'nigsi-pitch-shifter', { numberOfInputs:1, numberOfOutputs:1, outputChannelCount:[1] });
+      state.dspEngineType = 'AudioWorklet ProGate';
+      return {
+        proGate: {
+          type: 'worklet', inNode: gateNode, outNode: gateNode,
+          setOpenDb: v => gateNode.parameters.get('openDb').setValueAtTime(v, ctx.currentTime),
+          setHoldMs: v => gateNode.parameters.get('holdMs').setValueAtTime(v, ctx.currentTime),
+          setBypass: b => gateNode.parameters.get('bypass').setValueAtTime(b ? 1 : 0, ctx.currentTime),
+          setForceMute: m => gateNode.parameters.get('forceMute').setValueAtTime(m ? 1 : 0, ctx.currentTime)
+        },
+        pitchShifter: { node: pitchNode, setRatio: r => pitchNode.parameters.get('pitchRatio').setValueAtTime(r, ctx.currentTime) }
+      };
+    } catch (_) {}
+  }
+
+  // Fallback for file://
+  const scHpf = ctx.createBiquadFilter(); scHpf.type = 'highpass'; scHpf.frequency.value = 130;
+  const analyser = ctx.createAnalyser(); analyser.fftSize = 512; scHpf.connect(analyser);
+  const lookaheadDelay = ctx.createDelay(0.05); lookaheadDelay.delayTime.value = CONFIG.GATE_LOOKAHEAD_MS / 1000;
+  const gateGain = ctx.createGain(); gateGain.gain.value = state.gateEnabled ? 0 : 1; lookaheadDelay.connect(gateGain);
+  const hub = ctx.createGain(); hub.connect(scHpf); hub.connect(lookaheadDelay);
+  state.micFallbackAnalyser = analyser; state.micFallbackData = new Float32Array(analyser.fftSize); state.micFallbackGain = gateGain;
+
+  const proc = ctx.createScriptProcessor(1024, 1, 1);
+  const bufSize = 8192, mask = 8191, win = 2048, buf = new Float32Array(bufSize);
+  let writeIdx = 0, phase = 0, targetRatio = 1.0, smoothRatio = 1.0;
+  proc.onaudioprocess = (ev) => {
+    const inp = ev.inputBuffer.getChannelData(0), out = ev.outputBuffer.getChannelData(0);
+    for (let i = 0; i < out.length; i++) {
+      smoothRatio += (targetRatio - smoothRatio) * 0.0025;
+      const s = inp[i]; buf[writeIdx] = s;
+      if (Math.abs(smoothRatio - 1.0) < 0.004) out[i] = s;
+      else {
+        phase += (1.0 - smoothRatio) / win;
+        if (phase < 0) phase += 1.0; else if (phase >= 1.0) phase -= 1.0;
+        let p2 = phase + 0.5; if (p2 >= 1.0) p2 -= 1.0;
+        const r1 = writeIdx - (phase * win + 32), i1a = Math.floor(r1) & mask, f1 = r1 - Math.floor(r1);
+        const v1 = buf[i1a] + (buf[(i1a + 1) & mask] - buf[i1a]) * f1;
+        const r2 = writeIdx - (p2 * win + 32), i2a = Math.floor(r2) & mask, f2 = r2 - Math.floor(r2);
+        const v2 = buf[i2a] + (buf[(i2a + 1) & mask] - buf[i2a]) * f2;
+        const w1 = 0.5 * (1.0 - Math.cos(6.28318530718 * phase));
+        out[i] = v1 * w1 + v2 * (1.0 - w1);
+      }
+      writeIdx = (writeIdx + 1) & mask;
+    }
+  };
+  state.dspEngineType = 'Fallback DelayGate';
+  return {
+    proGate: {
+      type: 'fallback', inNode: hub, outNode: gateGain,
+      setOpenDb: () => {}, setHoldMs: () => {},
+      setBypass: b => { if (b) gateGain.gain.setTargetAtTime(1, ctx.currentTime, 0.01); },
+      setForceMute: m => { if (m) gateGain.gain.setTargetAtTime(0, ctx.currentTime, 0.01); }
+    },
+    pitchShifter: { node: proc, setRatio: r => { targetRatio = r; } }
+  };
+}
+
+function createDistortionCurve(amount = 45) {
+  const n = 1024, curve = new Float32Array(n), k = Math.max(1, amount);
+  for (let i = 0; i < n; i++) {
+    const x = (i * 2) / n - 1;
+    curve[i] = ((3 + k) * x * 20 * (Math.PI / 180)) / (Math.PI + k * Math.abs(x));
+  }
+  return curve;
+}
+function createBunkerImpulse(ctx, dur = 1.35, decay = 2.8) {
+  const len = Math.floor(ctx.sampleRate * dur), impulse = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const data = impulse.getChannelData(ch); let lp = 0;
+    for (let i = 0; i < len; i++) { lp = lp * 0.65 + (Math.random() * 2 - 1) * 0.35; data[i] = lp * Math.pow(1 - i / len, decay); }
+  }
+  return impulse;
+}
+function createNoiseBuffer(ctx, sec = 2) {
+  const len = Math.floor(ctx.sampleRate * sec), buf = ctx.createBuffer(1, len, ctx.sampleRate), data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  return buf;
+}
+
+async function setupMicProcessingChain() {
+  const ctx = state.audioCtx;
+  const src = ctx.createMediaStreamSource(state.rawMicStream);
+  const inputGain = ctx.createGain();
+  inputGain.gain.value = state.inputGainPct / 100;
+  src.connect(inputGain);
+
+  const { proGate, pitchShifter } = await loadWorkletNodes(ctx);
+  inputGain.connect(proGate.inNode);
+  if (proGate.type === 'worklet') {
+    proGate.inNode.port.onmessage = (ev) => handleLocalGateTelemetry(ev.data.db, ev.data.open);
+  }
+
+  const dryGain = ctx.createGain(); dryGain.gain.value = 0;
+  const wetGain = ctx.createGain(); wetGain.gain.value = 1;
+
+  const eqHPF = ctx.createBiquadFilter(); eqHPF.type = 'highpass'; eqHPF.frequency.value = 75; eqHPF.Q.value = 0.7;
+  const eqLPF = ctx.createBiquadFilter(); eqLPF.type = 'lowpass'; eqLPF.frequency.value = 18000; eqLPF.Q.value = 0.7;
+  const eqMid1 = ctx.createBiquadFilter(); eqMid1.type = 'peaking'; eqMid1.frequency.value = 400; eqMid1.gain.value = 0;
+  const eqMid2 = ctx.createBiquadFilter(); eqMid2.type = 'peaking'; eqMid2.frequency.value = 2500; eqMid2.gain.value = 0;
+  const eqAir = ctx.createBiquadFilter(); eqAir.type = 'highshelf'; eqAir.frequency.value = 6000; eqAir.gain.value = 0;
+
+  const ringDry = ctx.createGain(); ringDry.gain.value = 1;
+  const ringWet = ctx.createGain(); ringWet.gain.value = 0;
+  const ringCarrierGain = ctx.createGain(); ringCarrierGain.gain.value = 0;
+  const ringOsc = ctx.createOscillator(); ringOsc.type = 'sine'; ringOsc.frequency.value = 75;
+  ringOsc.connect(ringCarrierGain.gain); ringOsc.start();
+  const postRingBus = ctx.createGain();
+
+  const driveDry = ctx.createGain(); driveDry.gain.value = 1;
+  const driveWet = ctx.createGain(); driveWet.gain.value = 0;
+  const shaper = ctx.createWaveShaper(); shaper.curve = createDistortionCurve(45); shaper.oversample = '2x';
+  const postDriveBus = ctx.createGain();
+
+  const combDelay = ctx.createDelay(0.1); combDelay.delayTime.value = 0.014;
+  const combFeedback = ctx.createGain(); combFeedback.gain.value = 0.42;
+  const combWet = ctx.createGain(); combWet.gain.value = 0;
+  combDelay.connect(combFeedback); combFeedback.connect(combDelay);
+
+  const convolver = ctx.createConvolver(); convolver.buffer = createBunkerImpulse(ctx, 1.35, 2.8);
+  const revDry = ctx.createGain(); revDry.gain.value = 1;
+  const revWet = ctx.createGain(); revWet.gain.value = 0;
+  const postFxBus = ctx.createGain();
+
+  const noiseSrc = ctx.createBufferSource(); noiseSrc.buffer = createNoiseBuffer(ctx, 2); noiseSrc.loop = true;
+  const noiseBp = ctx.createBiquadFilter(); noiseBp.type = 'bandpass'; noiseBp.frequency.value = 1600; noiseBp.Q.value = 1.2;
+  const radioNoiseGain = ctx.createGain(); radioNoiseGain.gain.value = 0;
+  noiseSrc.connect(noiseBp); noiseBp.connect(radioNoiseGain); noiseSrc.start();
+
+  const postMixNode = ctx.createGain();
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -6; limiter.knee.value = 8; limiter.ratio.value = 12; limiter.attack.value = 0.003; limiter.release.value = 0.14;
+
+  const postAnalyser = ctx.createAnalyser(); postAnalyser.fftSize = 1024;
+  const dest = ctx.createMediaStreamDestination();
+  const monitorGain = ctx.createGain(); monitorGain.gain.value = 0;
+
+  proGate.outNode.connect(dryGain); dryGain.connect(postMixNode);
+  proGate.outNode.connect(pitchShifter.node);
+  pitchShifter.node.connect(eqHPF); eqHPF.connect(eqLPF); eqLPF.connect(eqMid1); eqMid1.connect(eqMid2); eqMid2.connect(eqAir);
+  eqAir.connect(ringDry); ringDry.connect(postRingBus);
+  eqAir.connect(ringCarrierGain); ringCarrierGain.connect(ringWet); ringWet.connect(postRingBus);
+  postRingBus.connect(driveDry); driveDry.connect(postDriveBus);
+  postRingBus.connect(shaper); shaper.connect(driveWet); driveWet.connect(postDriveBus);
+  postDriveBus.connect(combDelay); combDelay.connect(combWet); combWet.connect(postFxBus);
+  postDriveBus.connect(revDry); revDry.connect(postFxBus);
+  postDriveBus.connect(convolver); convolver.connect(revWet); revWet.connect(postFxBus);
+  postFxBus.connect(wetGain); wetGain.connect(postMixNode);
+  radioNoiseGain.connect(postMixNode);
+
+  postMixNode.connect(limiter);
+  limiter.connect(postAnalyser);
+  postAnalyser.connect(dest);
+  postAnalyser.connect(monitorGain);
+  monitorGain.connect(ctx.destination);
+
+  state.micSourceNode = src;
+  state.inputGainNode = inputGain;
+  state.proGate = proGate;
+  state.micPostMixNode = postMixNode;
+  state.micPostAnalyser = postAnalyser;
+  state.micPostOscData = new Float32Array(postAnalyser.fftSize);
+  state.micDestNode = dest;
+  state.monitorGain = monitorGain;
+  state.localStream = dest.stream;
+  state.dsp = { dryGain, wetGain, pitchShifter, eqHPF, eqLPF, eqMid1, eqMid2, eqAir, ringDry, ringWet, ringOsc, driveDry, driveWet, combWet, revDry, revWet, radioNoiseGain };
+
+  $('bottom-rate').textContent = `${Math.round(ctx.sampleRate / 1000)} kHz`;
+  $('dsp-footnote').textContent = `NIGSI 2 · ${state.dspEngineType} · ${Math.round(ctx.sampleRate / 1000)} kHz`;
+
+  syncGateParams();
+  applyVoicePreset('normal', true);
+}
+
+// --- PRO GATE TELEMETRY & 24-SEGMENT LED METER ---
+function handleLocalGateTelemetry(db, isOpen) {
+  if (state.calibrating) state.calibSamples.push(db);
+  const nowMs = Date.now(), audioNow = state.audioCtx ? state.audioCtx.currentTime : 0;
+
+  if (state.isMuted || state.isAFK || state.isListenerOnly) {
+    meterBars.forEach(b => { b.className = ''; });
+    $('mic-db-readout').textContent = 'KAPALI';
+    $('gate-state-dot').className = 'dot danger';
+    state.gateOpen = false;
+    setMemberSpeakingUI(state.myId, false);
+    if (state.dsp?.radioNoiseGain) state.dsp.radioNoiseGain.gain.setTargetAtTime(0, audioNow, 0.02);
+    return;
+  }
+
+  const clampedDb = Math.max(-60, Math.min(0, db));
+  $('mic-db-readout').textContent = `${Math.round(clampedDb)} dB`;
+  const litCount = Math.round(((clampedDb + 60) / 60) * meterBars.length);
+
+  for (let i = 0; i < meterBars.length; i++) {
+    if (i < litCount) {
+      const cls = i >= 20 ? 'peak' : (i >= 15 ? 'mid' : 'lit');
+      meterBars[i].className = isOpen ? cls : `${cls} dim`;
+    } else {
+      meterBars[i].className = '';
+    }
+  }
+
+  if (isOpen !== state.gateOpen) {
+    const wasOpen = state.gateOpen;
+    state.gateOpen = isOpen;
+    if (isOpen) state.gateOpenedAt = nowMs;
+    else if (wasOpen && state.voiceMode === 'radio' && state.radioBeepEnabled && (nowMs - state.gateOpenedAt >= CONFIG.RADIO_MIN_TALK_MS)) {
+      triggerRadioSquelch(false);
+    }
+  }
+
+  if (state.dsp?.radioNoiseGain) {
+    const p = VOICE_PRESETS[state.voiceMode] || VOICE_PRESETS.normal;
+    state.dsp.radioNoiseGain.gain.setTargetAtTime((p.radioNoise > 0 && isOpen) ? p.radioNoise * (state.fxMix / 100) : 0, audioNow, 0.03);
+  }
+
+  $('gate-state-dot').className = isOpen ? 'dot' : 'dot danger';
+  const speaking = state.gateEnabled ? isOpen : (db > -48);
+  setMemberSpeakingUI(state.myId, speaking);
+}
+
+function syncGateParams() {
+  if (!state.proGate) return;
+  state.proGate.setOpenDb(state.gateThresholdDb);
+  state.proGate.setHoldMs(state.gateHoldMs);
+  state.proGate.setBypass(!state.gateEnabled);
+  state.proGate.setForceMute(state.isMuted || state.isAFK || state.isListenerOnly);
+}
+
+function toggleNoiseGate() {
+  if (state.isListenerOnly) return;
+  state.gateEnabled = !state.gateEnabled;
+  localStorage.setItem('nigsi_gate_enabled', String(state.gateEnabled));
+  updateGateUI();
+  syncGateParams();
+}
+
+function cycleGateHold() {
+  if (state.isListenerOnly) return;
+  const opts = CONFIG.GATE_HOLD_OPTIONS;
+  state.gateHoldMs = opts[(opts.indexOf(state.gateHoldMs) + 1) % opts.length];
+  localStorage.setItem('nigsi_gate_hold', String(state.gateHoldMs));
+  updateGateUI();
+  syncGateParams();
+  notify(`Pro Gate Hold süresi: ${state.gateHoldMs} ms`, 'info');
+}
+
+function autoCalibrateGate() {
+  if (state.isListenerOnly || state.calibrating) return;
+  if (state.isMuted || state.isAFK) { notify('Kalibrasyon için mikrofonu aç.', 'warn'); return; }
+  const btn = $('gate-cal-btn');
+  state.calibrating = true; state.calibSamples = [];
+  btn.classList.add('calibrating'); btn.textContent = 'Ölçülüyor...';
+  notify('Sessiz kal: Oda gürültüsü ölçülüyor (1.5 sn)...', 'info');
+
+  setTimeout(() => {
+    state.calibrating = false;
+    btn.classList.remove('calibrating'); btn.textContent = 'Oto kalibre';
+    if (state.calibSamples.length < 5) { notify('Ölçüm alınamadı, tekrar dene.', 'warn'); return; }
+    const sorted = [...state.calibSamples].sort((a, b) => a - b);
+    const ambientDb = sorted[Math.floor(sorted.length * 0.9)];
+    const recOpen = Math.max(-56, Math.min(-14, Math.round(ambientDb + 6)));
+    state.gateThresholdDb = recOpen;
+    state.gateEnabled = true;
+    $('gate-slider').value = String(recOpen);
+    localStorage.setItem('nigsi_gate_db', String(recOpen));
+    localStorage.setItem('nigsi_gate_enabled', 'true');
+    updateGateUI(); syncGateParams();
+    notify(`Oda ${Math.round(ambientDb)} dB → Eşik ${recOpen} / ${recOpen - CONFIG.GATE_HYSTERESIS_DB} dB`, 'good');
+  }, 1500);
+}
+
+function updateGateUI() {
+  const sw = $('gate-switch'), out = $('gate-db-out'), holdBtn = $('gate-hold-btn');
+  const pin = $('meter-pin'), hyst = $('meter-hyst'), slider = $('gate-slider');
+  holdBtn.textContent = `Hold: ${state.gateHoldMs} ms`;
+  sw.classList.toggle('on', state.gateEnabled && !state.isListenerOnly);
+  sw.setAttribute('aria-checked', String(state.gateEnabled && !state.isListenerOnly));
+
+  if (state.isListenerOnly) {
+    out.textContent = 'Dinleyici';
+    slider.disabled = true; holdBtn.disabled = true; $('gate-cal-btn').disabled = true;
+    pin.style.display = 'none'; hyst.style.display = 'none';
+    return;
+  }
+
+  const openDb = state.gateThresholdDb, closeDb = openDb - CONFIG.GATE_HYSTERESIS_DB;
+  slider.disabled = !state.gateEnabled;
+  out.textContent = state.gateEnabled ? `${openDb} / ${closeDb} dB` : 'Kapalı (Bypass)';
+
+  const openPct = Math.max(0, Math.min(100, ((openDb + 60) / 60) * 100));
+  const closePct = Math.max(0, Math.min(openPct, ((closeDb + 60) / 60) * 100));
+  pin.style.display = state.gateEnabled ? 'block' : 'none';
+  pin.style.left = `${openPct}%`;
+  hyst.style.display = state.gateEnabled ? 'block' : 'none';
+  hyst.style.left = `${closePct}%`;
+  hyst.style.width = `${Math.max(0, openPct - closePct)}%`;
+}
+
+// --- VOICE FX CONTROLS ---
+function applyVoicePreset(modeKey, silent = false) {
+  const p = VOICE_PRESETS[modeKey] || VOICE_PRESETS.normal;
+  state.voiceMode = modeKey; state.fxPitch = p.pitch; state.fxTone = p.tone; state.fxMix = p.mix;
+
+  document.querySelectorAll('#fx-preset-grid button').forEach(b => b.classList.toggle('active', b.dataset.mode === modeKey));
+  $('preset-label').textContent = p.label;
+  $('osc-tx-label').textContent = `TX · ${p.label}`;
+
+  $('fx-pitch-slider').value = String(p.pitch);
+  $('fx-pitch-out').textContent = `${p.pitch > 0 ? '+' : ''}${p.pitch.toFixed(1)} st`;
+  $('fx-tone-slider').value = String(p.tone);
+  $('fx-tone-out').textContent = `${p.tone > 0 ? '+' : ''}${p.tone}`;
+  $('fx-mix-slider').value = String(p.mix);
+  $('fx-mix-out').textContent = `${p.mix}%`;
+
+  applyDspParameters();
+  if (!silent) notify(`Ses modu: ${p.label}`, 'info');
+}
+
+function applyDspParameters() {
+  if (!state.dsp || !state.audioCtx) return;
+  const now = state.audioCtx.currentTime, d = state.dsp, p = VOICE_PRESETS[state.voiceMode] || VOICE_PRESETS.normal;
+  const mixRatio = state.fxMix / 100;
+  const isPureBypass = (state.voiceMode === 'normal' && Math.abs(state.fxPitch) < 0.05 && Math.abs(state.fxTone) < 0.5);
+
+  d.pitchShifter.setRatio(isPureBypass ? 1.0 : Math.pow(2, state.fxPitch / 12));
+  d.dryGain.gain.setTargetAtTime(isPureBypass ? 1 : (1 - mixRatio), now, 0.02);
+  d.wetGain.gain.setTargetAtTime(isPureBypass ? 0 : mixRatio, now, 0.02);
+
+  const toneOffset = state.fxTone;
+  d.eqHPF.frequency.setTargetAtTime(Math.max(50, Math.min(900, p.hpf + toneOffset * 14)), now, 0.02);
+  d.eqLPF.frequency.setTargetAtTime(p.lpf, now, 0.02);
+  d.eqMid1.frequency.setTargetAtTime(p.mid1Freq, now, 0.02); d.eqMid1.Q.setTargetAtTime(p.mid1Q, now, 0.02); d.eqMid1.gain.setTargetAtTime(p.mid1Gain - toneOffset * 0.45, now, 0.02);
+  d.eqMid2.frequency.setTargetAtTime(p.mid2Freq, now, 0.02); d.eqMid2.Q.setTargetAtTime(p.mid2Q, now, 0.02); d.eqMid2.gain.setTargetAtTime(p.mid2Gain + toneOffset * 0.65, now, 0.02);
+  d.eqAir.frequency.setTargetAtTime(p.airFreq, now, 0.02); d.eqAir.gain.setTargetAtTime(p.airGain + toneOffset * 0.7, now, 0.02);
+
+  d.ringOsc.frequency.setTargetAtTime(p.ringFreq, now, 0.02);
+  d.ringDry.gain.setTargetAtTime(1 - p.ringMix, now, 0.02); d.ringWet.gain.setTargetAtTime(p.ringMix, now, 0.02);
+  d.driveDry.gain.setTargetAtTime(1 - p.drive * 0.65, now, 0.02); d.driveWet.gain.setTargetAtTime(p.drive * 0.75, now, 0.02);
+  d.combWet.gain.setTargetAtTime(p.combMix, now, 0.02);
+  d.revDry.gain.setTargetAtTime(1 - p.reverbMix * 0.5, now, 0.02); d.revWet.gain.setTargetAtTime(p.reverbMix, now, 0.02);
+  if (p.radioNoise === 0) d.radioNoiseGain.gain.setTargetAtTime(0, now, 0.03);
+}
+
+function toggleSelfMonitor() {
+  if (state.isListenerOnly || !state.monitorGain) { notify('Mikrofon aktif değil.', 'warn'); return; }
+  state.selfMonitorOn = !state.selfMonitorOn;
+  state.monitorGain.gain.setTargetAtTime(state.selfMonitorOn ? 0.85 : 0, state.audioCtx.currentTime, 0.02);
+  $('self-monitor-btn').classList.toggle('active', state.selfMonitorOn);
+  notify(state.selfMonitorOn ? 'Kendini dinleme açık (kulaklık önerilir).' : 'Kendini dinleme kapatıldı.', 'info');
+}
+
+function triggerRadioSquelch(isManual = false) {
+  if (!state.audioCtx || state.audioCtx.state !== 'running') return;
+  const ctx = state.audioCtx, now = ctx.currentTime, bus = ctx.createGain(); bus.gain.value = 0.26;
+  const nSrc = ctx.createBufferSource(); nSrc.buffer = createNoiseBuffer(ctx, 0.12);
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1550; bp.Q.value = 1.6;
+  const nGain = ctx.createGain();
+  nGain.gain.setValueAtTime(0.001, now); nGain.gain.linearRampToValueAtTime(0.45, now + 0.015); nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+  nSrc.connect(bp); bp.connect(nGain); nGain.connect(bus); nSrc.start(now); nSrc.stop(now + 0.11);
+
+  const osc = ctx.createOscillator(); osc.type = 'sine';
+  osc.frequency.setValueAtTime(1750, now + 0.02); osc.frequency.setValueAtTime(2180, now + 0.065);
+  const oGain = ctx.createGain();
+  oGain.gain.setValueAtTime(0.001, now + 0.02); oGain.gain.linearRampToValueAtTime(0.28, now + 0.03);
+  oGain.gain.setValueAtTime(0.25, now + 0.10); oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.125);
+  osc.connect(oGain); oGain.connect(bus); osc.start(now + 0.02); osc.stop(now + 0.13);
+
+  if (state.micPostMixNode && !isManual) bus.connect(state.micPostMixNode);
+  if (!state.selfMonitorOn || isManual) {
+    const fb = ctx.createGain(); fb.gain.value = 0.5; bus.connect(fb); fb.connect(ctx.destination);
+  }
+}
+
+// --- AUDIO SETTINGS MODAL (LIVE DEVICE SWITCH) ---
+async function openSettingsModal() {
+  showModal('settings-modal');
+  $('set-ns').checked = state.audioConstraints.noiseSuppression;
+  $('set-ec').checked = state.audioConstraints.echoCancellation;
+  $('set-agc').checked = state.audioConstraints.autoGainControl;
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const micSel = $('mic-device-select'), outSel = $('out-device-select');
+    micSel.innerHTML = '<option value="">Varsayılan mikrofon</option>';
+    outSel.innerHTML = '<option value="">Varsayılan çıkış</option>';
+    let mCount = 1, oCount = 1;
+    devices.forEach(d => {
+      if (d.kind === 'audioinput') {
+        const opt = document.createElement('option'); opt.value = d.deviceId;
+        opt.textContent = d.label || `Mikrofon ${mCount++}`;
+        if (d.deviceId === state.selectedMicId) opt.selected = true;
+        micSel.appendChild(opt);
+      } else if (d.kind === 'audiooutput') {
+        const opt = document.createElement('option'); opt.value = d.deviceId;
+        opt.textContent = d.label || `Çıkış aygıtı ${oCount++}`;
+        if (d.deviceId === state.selectedOutId) opt.selected = true;
+        outSel.appendChild(opt);
+      }
+    });
+  } catch (_) {}
+}
+
+async function applyAudioSettings() {
+  state.selectedMicId = $('mic-device-select').value;
+  state.selectedOutId = $('out-device-select').value;
+  state.audioConstraints = {
+    noiseSuppression: $('set-ns').checked,
+    echoCancellation: $('set-ec').checked,
+    autoGainControl: $('set-agc').checked
+  };
+  hideModal('settings-modal');
+
+  if (!state.audioCtx) { notify('Ayarlar oturum açılınca uygulanacak.', 'info'); return; }
+
+  // Çıkış aygıtı (tarayıcı destekliyorsa AudioContext.setSinkId)
+  if (typeof state.audioCtx.setSinkId === 'function') {
+    try { await state.audioCtx.setSinkId(state.selectedOutId || ''); } catch (_) {}
+  }
+
+  // Yeni mikrofon akışını al ve mevcut zincire bağla
+  try {
+    const audioOpt = { ...state.audioConstraints };
+    if (state.selectedMicId) audioOpt.deviceId = { exact: state.selectedMicId };
+    const newMic = await navigator.mediaDevices.getUserMedia({ audio: audioOpt, video: false });
+    if (state.rawMicStream) state.rawMicStream.getTracks().forEach(t => t.stop());
+    state.rawMicStream = newMic;
+    state.isListenerOnly = false;
+
+    if (state.micSourceNode) { try { state.micSourceNode.disconnect(); } catch (_) {} }
+    if (state.inputGainNode) {
+      state.micSourceNode = state.audioCtx.createMediaStreamSource(newMic);
+      state.micSourceNode.connect(state.inputGainNode);
+    } else {
+      await setupMicProcessingChain();
+      // Dinleyici modundan mikrofona geçildiyse peer'lara yeni track gönder
+      const newTrack = state.localStream.getAudioTracks()[0];
+      state.peers.forEach(rec => {
+        const sender = rec.mediaCall?.peerConnection?.getSenders().find(s => s.track?.kind === 'audio');
+        if (sender && newTrack) sender.replaceTrack(newTrack).catch(() => {});
+      });
+    }
+    syncMicTrackEnabled();
+    updateGateUI();
+    updateSelfUI();
+    notify('Ses aygıtları ve filtreler güncellendi.', 'good');
+  } catch (_) {
+    notify('Seçilen mikrofon açılamadı.', 'danger');
+  }
+}
+
+// --- DUAL-CHANNEL LIVE OSCILLOSCOPE ---
+function toggleOscilloscope() {
+  state.oscCollapsed = !state.oscCollapsed;
+  $('scope').classList.toggle('collapsed', state.oscCollapsed);
+  if (!state.oscCollapsed) setTimeout(resizeOscCanvas, 60);
+}
+
+function resizeOscCanvas() {
+  const c = $('wave');
+  if (!c || state.oscCollapsed || !c.clientWidth || !c.clientHeight) return;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  c.width = Math.round(c.clientWidth * dpr);
+  c.height = Math.round(c.clientHeight * dpr);
+}
+
+function startOscilloscopeLoop() {
+  resizeOscCanvas();
+  const c = $('wave'), ctx = c.getContext('2d');
+  const dualBadge = $('osc-dual-badge'), rxLabel = $('osc-rx-label');
+
+  function render(ts) {
+    state.oscRafId = requestAnimationFrame(render);
+    if (document.hidden || state.oscCollapsed) return;
+    if (ts - state.oscLastFrameTs < 28) return;
+    state.oscLastFrameTs = ts;
+
+    if (c.clientWidth && c.clientHeight) {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      const tw = Math.round(c.clientWidth * dpr), th = Math.round(c.clientHeight * dpr);
+      if (c.width !== tw || c.height !== th) { c.width = tw; c.height = th; }
+    }
+    const w = c.width, h = c.height;
+    if (!w || !h) return;
+
+    const styles = getComputedStyle(document.body);
+    const lineCol = styles.getPropertyValue('--line').trim();
+    const txCol = styles.getPropertyValue('--accent').trim();
+    const rxCol = styles.getPropertyValue('--good').trim();
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = lineCol;
+    ctx.globalAlpha = 0.55;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 0; x < w; x += Math.max(36, w / 22)) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+    for (let y = 0; y < h; y += Math.max(22, h / 4)) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    let txPeak = 0;
+    if (state.micPostAnalyser && state.micPostOscData) {
+      state.micPostAnalyser.getFloatTimeDomainData(state.micPostOscData);
+      for (let i = 0; i < state.micPostOscData.length; i += 4) { const a = Math.abs(state.micPostOscData[i]); if (a > txPeak) txPeak = a; }
+      drawScopeTrace(ctx, state.micPostOscData, w, h * 0.34, h * 0.28, txCol, txPeak > 0.012);
+    }
+
+    let rxPeak = 0;
+    if (state.remoteMixAnalyser && state.remoteOscData) {
+      state.remoteMixAnalyser.getFloatTimeDomainData(state.remoteOscData);
+      for (let i = 0; i < state.remoteOscData.length; i += 4) { const a = Math.abs(state.remoteOscData[i]); if (a > rxPeak) rxPeak = a; }
+      drawScopeTrace(ctx, state.remoteOscData, w, h * 0.68, h * 0.28, rxCol, rxPeak > 0.012);
+    }
+
+    const txActive = txPeak > 0.014, rxActive = rxPeak > 0.014;
+    rxLabel.textContent = rxActive ? 'RX · Aktif' : (state.peers.size > 0 ? 'RX · Hat açık' : 'RX · Beklemede');
+    dualBadge.classList.toggle('active', txActive && rxActive);
+  }
+  if (state.oscRafId) cancelAnimationFrame(state.oscRafId);
+  state.oscRafId = requestAnimationFrame(render);
+}
+
+function drawScopeTrace(ctx, data, w, baseY, amp, color, active) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.globalAlpha = active ? 0.95 : 0.32;
+  ctx.lineWidth = active ? 2.2 : 1.2;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = active ? 8 : 0;
+  ctx.beginPath();
+  const step = Math.max(1, Math.floor(data.length / 220));
+  const pts = Math.floor(data.length / step);
+  const dx = w / Math.max(1, pts - 1);
+  let x = 0;
+  for (let i = 0; i < data.length; i += step) {
+    const y = baseY + data[i] * amp;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    x += dx;
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// --- LOGIN & ROOM CONNECTION ---
+async function startSystem(e) {
+  if (e) e.preventDefault();
+  if (state.anotherTabActive) { showLoginError('NIGSI 2 başka bir sekmede zaten açık.'); return; }
+
+  const rawName = $('username').value.trim();
+  const pass = $('password').value.trim();
+  if (!rawName) { showLoginError('Lütfen bir kullanıcı adı gir.'); return; }
+  if (pass.length < 4) { showLoginError('Oda anahtarı en az 4 karakter olmalıdır.'); return; }
+
+  const forbidden = ['bağlanıyor','baglaniyor','bağlandı','baglandi','sistem','admin','system','null','undefined'];
+  if (forbidden.some(w => rawName.toLowerCase().includes(w))) { showLoginError('Bu kullanıcı adı rezerve edilmiştir.'); return; }
+
+  $('login-error').classList.remove('show');
+  $('login-btn').disabled = true;
+
+  state.myName = rawName;
+  localStorage.setItem('nigsi_username', rawName);
+
+  const fullHash = await computeSHA256(`NIGSI_REVERE_V25::${pass}`);
+  state.roomPrefix = `nigsi-${fullHash.slice(0, 18)}-s`;
+  state.roomHashShort = fullHash.slice(0, 6).toUpperCase();
+
+  $('top-room-tag').textContent = `ODA #${state.roomHashShort}`;
+  $('side-room-title').textContent = `Oda #${state.roomHashShort}`;
+  $('side-room-sub').textContent = `SHA-256 · P2P`;
+  $('main-room-title').textContent = `NIGSI 2 · #${state.roomHashShort}`;
+
+  state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  await state.audioCtx.resume();
+
+  state.remoteMixAnalyser = state.audioCtx.createAnalyser();
+  state.remoteMixAnalyser.fftSize = 1024;
+  state.remoteOscData = new Float32Array(state.remoteMixAnalyser.fftSize);
+
+  try {
+    state.rawMicStream = await navigator.mediaDevices.getUserMedia({ audio: { ...state.audioConstraints }, video: false });
+    state.isListenerOnly = false;
+    await setupMicProcessingChain();
+  } catch (_) {
+    const silentDest = state.audioCtx.createMediaStreamDestination();
+    state.localStream = silentDest.stream;
+    state.isListenerOnly = true;
+    state.isMuted = true;
+    notify('Mikrofon bulunamadı: Dinleyici modunda girildi.', 'warn');
+  }
+
+  hideModal('login-overlay');
+  updateGateUI();
+  updateSelfUI();
+  startOscilloscopeLoop();
+  connectToFreeSlot(1);
+}
+
+function startSessionTimer() {
+  state.sessionStartTs = Date.now();
+  if (state.sessionTimerId) clearInterval(state.sessionTimerId);
+  state.sessionTimerId = setInterval(() => {
+    const sec = Math.floor((Date.now() - state.sessionStartTs) / 1000);
+    const hh = String(Math.floor(sec / 3600)).padStart(2,'0');
+    const mm = String(Math.floor((sec % 3600) / 60)).padStart(2,'0');
+    const ss = String(sec % 60).padStart(2,'0');
+    $('timer-text').textContent = `${hh}:${mm}:${ss}`;
+  }, 1000);
+}
+
+function setConnectionBadge(text, mode = 'good') {
+  const tag = $('top-conn-tag'), dot = $('top-conn-dot'), bDot = $('bottom-dot');
+  tag.className = `tag ${mode}`;
+  dot.className = `dot ${mode === 'good' ? '' : mode}`;
+  bDot.className = `dot ${mode === 'good' ? '' : mode}`;
+  $('top-conn-text').textContent = text;
+  $('bottom-status-text').textContent = text;
+}
+
+function connectToFreeSlot(slotNum) {
+  if (slotNum > CONFIG.MAX_SLOTS) {
+    showLoginError(`Bu şifreli oda dolu (${CONFIG.MAX_SLOTS}/${CONFIG.MAX_SLOTS}).`);
+    return;
+  }
+  const myId = state.roomPrefix + slotNum;
+  const tempPeer = new Peer(myId, { config: { iceServers: CONFIG.ICE_SERVERS } });
+
+  tempPeer.on('open', () => {
+    const isFirst = !state.peer;
+    state.peer = tempPeer;
+    state.mySlot = slotNum;
+    state.myId = myId;
+    state.isActiveInTab = true;
+    state.reconnectAttempt = 0;
+
+    setConnectionBadge(`Bağlı · Slot #${slotNum}`, 'good');
+    if (isFirst) {
+      startSessionTimer();
+      renderMembers();
+      startCentralVoiceLoop();
+      startStatsLoop();
+      listenForIncoming();
+      callOtherSlots(false);
+      playSfx('join');
+      displaySystemMessage(`Özel odaya katıldın (#${state.roomHashShort} · ${state.dspEngineType})`);
+    } else {
+      displaySystemMessage('Sinyal sunucusuna yeniden bağlanıldı, bağlantılar kontrol ediliyor.');
+      callOtherSlots(true);
+    }
+  });
+
+  tempPeer.on('error', (err) => {
+    if (err.type === 'unavailable-id') {
+      tempPeer.destroy();
+      connectToFreeSlot(slotNum + 1);
+    } else if (err.type === 'peer-unavailable') {
+      // Boş slot denemesi normal
+    } else if (err.type === 'network' || err.type === 'server-error' || err.type === 'browser-incompatible') {
+      if (!state.peer) { tempPeer.destroy(); showLoginError(`Sinyal sunucusu hatası (${err.type}).`); }
+      else setConnectionBadge('Ağ hatası', 'warn');
+    } else {
+      notify(`Ağ uyarısı: ${err.type}`, 'warn');
+    }
+  });
+
+  tempPeer.on('disconnected', () => {
+    if (!state.peer || state.peer.destroyed) return;
+    scheduleSignalingReconnect();
+  });
+}
+
+function scheduleSignalingReconnect() {
+  state.reconnectAttempt++;
+  const delay = Math.min(15000, 2000 * Math.pow(1.6, Math.min(state.reconnectAttempt - 1, 4)));
+  setConnectionBadge(`Yeniden bağlanıyor (${Math.round(delay / 1000)}sn)`, 'warn');
+  if (state.reconnectAttempt === 1) displaySystemMessage('Sinyal sunucusu koptu, otomatik kurtarma devrede.');
+  clearTimeout(state.reconnectTimer);
+  state.reconnectTimer = setTimeout(() => {
+    if (state.peer && !state.peer.destroyed && state.peer.disconnected) {
+      try { state.peer.reconnect(); } catch (_) {}
+    }
+  }, delay);
+}
+
+function manualResyncNetwork() {
+  if (!state.peer || state.peer.destroyed) return;
+  notify('P2P bağlantıları taranıyor ve onarılıyor...', 'info');
+  if (state.peer.disconnected) { try { state.peer.reconnect(); } catch (_) {} }
+  state.peers.forEach((rec, peerId) => {
+    const ice = rec.mediaCall?.peerConnection?.iceConnectionState;
+    if (!rec.mediaCall || ice === 'failed' || ice === 'disconnected' || ice === 'closed') healPeerConnection(peerId, true);
+  });
+  callOtherSlots(true);
+}
+
+// --- PEER MANAGEMENT & AUTO-HEALING ---
+function getOrCreatePeerRecord(peerId) {
+  if (!state.peers.has(peerId)) {
+    state.peers.set(peerId, {
+      name: 'Bağlanıyor...', afk: false, speaking: false, volume: 1.0,
+      mediaCall: null, dataConn: null, audioEl: null,
+      sourceNode: null, gainNode: null, analyser: null, analyserData: null,
+      rttMs: null, dcRttMs: null, lastPacketsLost: 0, lastPacketsReceived: 0, lossPct: 0,
+      lastBytesReceived: 0, lastStatsTs: 0, audioKbps: 0, routeType: 'P2P',
+      disconnectedSince: null, lastHealAttempt: 0, healing: false
+    });
+  }
+  return state.peers.get(peerId);
+}
+
+function listenForIncoming() {
+  state.peer.on('call', (call) => {
+    if (call.metadata?.isScreen) { handleIncomingScreenCall(call); return; }
+    const rec = getOrCreatePeerRecord(call.peer);
+    if (rec.mediaCall && rec.mediaCall !== call) { try { rec.mediaCall.close(); } catch (_) {} }
+    rec.mediaCall = call; rec.healing = false; rec.disconnectedSince = null;
+    call.answer(state.localStream);
+    bindMediaCallEvents(call);
+  });
+  state.peer.on('connection', (conn) => setupDataConnection(conn, true));
+}
+
+function callOtherSlots(onlyMissing = false) {
+  for (let i = 1; i <= CONFIG.MAX_SLOTS; i++) {
+    if (i === state.mySlot) continue;
+    const targetId = state.roomPrefix + i;
+    const existing = state.peers.get(targetId);
+    if (onlyMissing && existing?.dataConn?.open && existing?.mediaCall) {
+      const ice = existing.mediaCall.peerConnection?.iceConnectionState;
+      if (ice === 'connected' || ice === 'completed') continue;
+    }
+    if (!existing || !existing.mediaCall) {
+      const call = state.peer.call(targetId, state.localStream);
+      if (call) { const rec = getOrCreatePeerRecord(targetId); rec.mediaCall = call; bindMediaCallEvents(call); }
+    }
+    if (!existing || !existing.dataConn || !existing.dataConn.open) {
+      const conn = state.peer.connect(targetId, { reliable: true, serialization: 'binary' });
+      if (conn) setupDataConnection(conn, false);
+    }
+  }
+}
+
+function bindMediaCallEvents(call) {
+  const peerId = call.peer;
+  if (call.peerConnection) {
+    call.peerConnection.addEventListener('iceconnectionstatechange', () => {
+      const rec = state.peers.get(peerId);
+      if (!rec || rec.mediaCall !== call) return;
+      const ice = call.peerConnection.iceConnectionState;
+      if (ice === 'connected' || ice === 'completed') { rec.disconnectedSince = null; rec.healing = false; }
+      else if (ice === 'disconnected') { if (!rec.disconnectedSince) rec.disconnectedSince = Date.now(); }
+      else if (ice === 'failed') healPeerConnection(peerId, false);
+    });
+  }
+  call.on('stream', (stream) => {
+    const rec = state.peers.get(peerId);
+    if (!rec || rec.mediaCall !== call) return;
+    rec.healing = false; rec.disconnectedSince = null;
+    attachRemoteAudio(peerId, stream);
+  });
+  const onDrop = () => {
+    const rec = state.peers.get(peerId);
+    if (!rec || rec.mediaCall !== call) return;
+    if (rec.dataConn?.open) { rec.mediaCall = null; healPeerConnection(peerId, false); }
+    else removeRemotePeer(peerId);
+  };
+  call.on('close', onDrop);
+  call.on('error', onDrop);
+}
+
+function healPeerConnection(peerId, force = false) {
+  const rec = state.peers.get(peerId);
+  if (!rec || !state.peer || state.peer.destroyed) return;
+  const now = Date.now();
+  if (!force && now - rec.lastHealAttempt < CONFIG.HEAL_COOLDOWN_MS) return;
+  rec.lastHealAttempt = now; rec.healing = true;
+  updatePeerStatsDisplay(peerId);
+
+  const pc = rec.mediaCall?.peerConnection;
+  if (pc && typeof pc.restartIce === 'function' && pc.signalingState !== 'closed') {
+    try { pc.restartIce(); } catch (_) {}
+  }
+  if (state.myId > peerId || !rec.dataConn?.open) reinitiateMediaCall(peerId);
+  else { try { rec.dataConn.send({ type: 'renegotiate_media' }); } catch (_) { reinitiateMediaCall(peerId); } }
+}
+
+function reinitiateMediaCall(peerId) {
+  const rec = state.peers.get(peerId);
+  if (!rec || !state.peer || state.peer.destroyed) return;
+  if (rec.mediaCall) { const old = rec.mediaCall; rec.mediaCall = null; try { old.close(); } catch (_) {} }
+  const newCall = state.peer.call(peerId, state.localStream);
+  if (newCall) { rec.mediaCall = newCall; bindMediaCallEvents(newCall); }
+}
+
+function setupDataConnection(conn, isIncoming) {
+  const peerId = conn.peer;
+  conn.on('open', () => {
+    const rec = getOrCreatePeerRecord(peerId);
+    if (rec.dataConn && rec.dataConn !== conn && rec.dataConn.open) {
+      if ((state.myId > peerId && !isIncoming) || (state.myId < peerId && isIncoming)) {
+        try { rec.dataConn.close(); } catch (_) {}
+      } else { try { conn.close(); } catch (_) {} return; }
+    }
+    rec.dataConn = conn;
+    conn.send({ type: 'name_update', name: state.myName, afk: state.isAFK });
+    if (state.screenStream) callPeerWithScreen(peerId);
+    renderMembers();
+  });
+  conn.on('data', (data) => processData(peerId, data));
+  const onClose = () => { const rec = state.peers.get(peerId); if (rec && rec.dataConn === conn) removeRemotePeer(peerId); };
+  conn.on('close', onClose); conn.on('error', onClose);
+}
+
+function attachRemoteAudio(peerId, stream) {
+  const rec = getOrCreatePeerRecord(peerId);
+  const hadAudio = Boolean(rec.sourceNode);
+  cleanupPeerAudio(rec);
+
+  const audioEl = document.createElement('audio');
+  audioEl.srcObject = stream; audioEl.muted = true; audioEl.playsInline = true;
+  audioEl.play().catch(() => {}); rec.audioEl = audioEl;
+
+  const sourceNode = state.audioCtx.createMediaStreamSource(stream);
+  const gainNode = state.audioCtx.createGain();
+  const analyser = state.audioCtx.createAnalyser(); analyser.fftSize = 256;
+
+  gainNode.gain.value = (state.isAFK || state.isDeafened) ? 0 : rec.volume;
+  sourceNode.connect(gainNode);
+  gainNode.connect(state.audioCtx.destination);
+  if (state.remoteMixAnalyser) gainNode.connect(state.remoteMixAnalyser);
+  sourceNode.connect(analyser);
+
+  rec.sourceNode = sourceNode; rec.gainNode = gainNode;
+  rec.analyser = analyser; rec.analyserData = new Uint8Array(analyser.frequencyBinCount);
+
+  renderMembers();
+  if (!hadAudio) playSfx('join');
+}
+
+function cleanupPeerAudio(rec) {
+  if (rec.sourceNode) { try { rec.sourceNode.disconnect(); } catch (_) {} rec.sourceNode = null; }
+  if (rec.gainNode) { try { rec.gainNode.disconnect(); } catch (_) {} rec.gainNode = null; }
+  if (rec.analyser) { try { rec.analyser.disconnect(); } catch (_) {} rec.analyser = null; }
+  if (rec.audioEl) { rec.audioEl.srcObject = null; rec.audioEl = null; }
+}
+
+function removeRemotePeer(peerId, silent = false) {
+  const rec = state.peers.get(peerId);
+  if (!rec) return;
+  const wasConnected = rec.name !== 'Bağlanıyor...' || Boolean(rec.sourceNode);
+  cleanupPeerAudio(rec);
+  if (rec.mediaCall) { try { rec.mediaCall.close(); } catch (_) {} }
+  if (rec.dataConn) { try { rec.dataConn.close(); } catch (_) {} }
+  state.peers.delete(peerId);
+  const sCall = state.screenCalls.get(peerId);
+  if (sCall) { try { sCall.close(); } catch (_) {} state.screenCalls.delete(peerId); }
+  renderMembers();
+  if (!silent && wasConnected) playSfx('leave');
+}
+
+// --- VOICE LOOP & STATS LOOP ---
+function startCentralVoiceLoop() {
+  if (state.voiceLoopId) clearInterval(state.voiceLoopId);
+  const useFallback = state.proGate?.type === 'fallback';
+  let fbOpen = false, tick = 0;
+
+  state.voiceLoopId = setInterval(() => {
+    if (useFallback && state.micFallbackAnalyser && state.micFallbackGain) {
+      const nowMs = Date.now(), audioNow = state.audioCtx.currentTime;
+      state.micFallbackAnalyser.getFloatTimeDomainData(state.micFallbackData);
+      let peak = 0;
+      for (let i = 0; i < state.micFallbackData.length; i++) { const a = Math.abs(state.micFallbackData[i]); if (a > peak) peak = a; }
+      const db = 20 * Math.log10(Math.max(peak, 1e-5));
+      if (!state.gateEnabled) { fbOpen = true; state.micFallbackGain.gain.setTargetAtTime(1, audioNow, 0.01); }
+      else {
+        const openDb = state.gateThresholdDb, closeDb = openDb - CONFIG.GATE_HYSTERESIS_DB;
+        if (!fbOpen) {
+          if (db >= openDb) { fbOpen = true; state.gateLastAboveTs = nowMs; state.micFallbackGain.gain.setTargetAtTime(1, audioNow, 0.004); }
+        } else {
+          if (db >= closeDb) state.gateLastAboveTs = nowMs;
+          else if (nowMs - state.gateLastAboveTs >= state.gateHoldMs) { fbOpen = false; state.micFallbackGain.gain.setTargetAtTime(0, audioNow, 0.09); }
+        }
+      }
+      handleLocalGateTelemetry(db, fbOpen);
+    }
+
+    tick++;
+    if (useFallback && tick % 2 !== 0) return;
+    state.peers.forEach((rec, peerId) => {
+      if (!rec.analyser) return;
+      let speaking = false;
+      if (!rec.afk) {
+        rec.analyser.getByteFrequencyData(rec.analyserData);
+        let sum = 0; for (let i = 0; i < rec.analyserData.length; i++) sum += rec.analyserData[i];
+        speaking = (sum / rec.analyserData.length) > CONFIG.REMOTE_VOICE_THRESHOLD;
+      }
+      if (rec.speaking !== speaking) {
+        rec.speaking = speaking;
+        setMemberSpeakingUI(peerId, speaking);
+      }
+    });
+  }, useFallback ? 16 : 35);
+}
+
+function startStatsLoop() {
+  if (state.statsLoopId) clearInterval(state.statsLoopId);
+  state.statsLoopId = setInterval(async () => {
+    const now = Date.now();
+    let rttSum = 0, rttCnt = 0, lossSum = 0, kbpsSum = 0, anyRelay = false, anyHeal = false;
+
+    for (const [peerId, rec] of state.peers.entries()) {
+      if (!rec.dataConn?.open && !rec.sourceNode) continue;
+      if (rec.dataConn?.open) { try { rec.dataConn.send({ type: 'ping', ts: now }); } catch (_) {} }
+
+      const pc = rec.mediaCall?.peerConnection;
+      if (rec.dataConn?.open) {
+        if (!pc || pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'closed') healPeerConnection(peerId, false);
+        else if (pc.iceConnectionState === 'disconnected' && rec.disconnectedSince && (now - rec.disconnectedSince > 3500)) healPeerConnection(peerId, false);
+      }
+
+      let webrtcRtt = null, routeType = rec.routeType || 'P2P';
+      const statsPc = pc || rec.dataConn?.peerConnection;
+      if (statsPc && typeof statsPc.getStats === 'function') {
+        try {
+          const stats = await statsPc.getStats();
+          let activePair = null;
+          stats.forEach(r => {
+            if (r.type === 'candidate-pair' && r.state === 'succeeded' && (r.nominated || !activePair)) activePair = r;
+            if (r.type === 'inbound-rtp' && r.kind === 'audio') {
+              const lostNow = r.packetsLost || 0, recvNow = r.packetsReceived || 0;
+              const dLost = Math.max(0, lostNow - rec.lastPacketsLost), dRecv = Math.max(0, recvNow - rec.lastPacketsReceived);
+              rec.lastPacketsLost = lostNow; rec.lastPacketsReceived = recvNow;
+              if (dLost + dRecv > 0) rec.lossPct = Math.round((dLost / (dLost + dRecv)) * 1000) / 10;
+              const bytesNow = r.bytesReceived || 0, tsNow = r.timestamp || now;
+              if (rec.lastStatsTs > 0 && tsNow > rec.lastStatsTs && bytesNow >= rec.lastBytesReceived) {
+                rec.audioKbps = Math.round(((bytesNow - rec.lastBytesReceived) * 8) / (((tsNow - rec.lastStatsTs) / 1000) * 1000));
+              }
+              rec.lastBytesReceived = bytesNow; rec.lastStatsTs = tsNow;
+            }
+          });
+          if (activePair) {
+            if (typeof activePair.currentRoundTripTime === 'number') webrtcRtt = Math.round(activePair.currentRoundTripTime * 1000);
+            const lc = stats.get(activePair.localCandidateId), rc = stats.get(activePair.remoteCandidateId);
+            if (lc?.candidateType === 'relay' || rc?.candidateType === 'relay') routeType = 'RELAY';
+            else if (lc || rc) routeType = 'P2P';
+          }
+        } catch (_) {}
+      }
+
+      rec.routeType = routeType;
+      rec.rttMs = webrtcRtt !== null ? webrtcRtt : rec.dcRttMs;
+      updatePeerStatsDisplay(peerId);
+
+      if (rec.rttMs !== null) { rttSum += rec.rttMs; rttCnt++; }
+      lossSum += rec.lossPct;
+      kbpsSum += rec.audioKbps;
+      if (routeType === 'RELAY') anyRelay = true;
+      if (rec.healing) anyHeal = true;
+    }
+
+    // Sidebar Health Summary
+    if (rttCnt === 0) {
+      $('health-rtt').textContent = '—'; $('health-rtt').style.color = 'var(--muted)';
+      $('health-route').textContent = 'Katılımcı bekleniyor';
+      $('health-loss').textContent = '0,0%';
+      $('health-kbps').textContent = '—';
+      $('health-dot').className = 'dot';
+    } else {
+      const avgRtt = Math.round(rttSum / rttCnt);
+      const avgLoss = (lossSum / rttCnt).toFixed(1).replace('.', ',');
+      $('health-rtt').textContent = `${avgRtt} ms`;
+      $('health-rtt').style.color = avgRtt < 65 ? 'var(--good)' : (avgRtt < 135 ? 'var(--warn)' : 'var(--danger)');
+      $('health-route').textContent = anyHeal ? 'Onarılıyor...' : (anyRelay ? 'RELAY / Turn' : 'P2P / Direct');
+      $('health-loss').textContent = `${avgLoss}%`;
+      $('health-kbps').textContent = kbpsSum > 0 ? `${kbpsSum} kbps` : '—';
+      $('health-dot').className = anyHeal ? 'dot danger' : (avgRtt < 100 ? 'dot' : 'dot warn');
+    }
+  }, 2000);
+}
+
+// --- MEMBERS RENDERING (SIDEBAR + MEMBERS TAB) ---
+function getVisiblePeers() {
+  const list = [];
+  state.peers.forEach((rec, id) => {
+    if (rec.dataConn?.open || rec.sourceNode) list.push({ id, ...rec });
+  });
+  return list;
+}
+
+function renderMembers() {
+  if (!state.myId) return;
+  const remoteList = getVisiblePeers();
+  const total = 1 + remoteList.length;
+
+  $('member-count-pill').textContent = `${total} / ${CONFIG.MAX_SLOTS}`;
+  $('members-online-tag').textContent = `${total} çevrimiçi`;
+  $('main-sub-text').textContent = `${total} katılımcı · Özel şifreli sesli görüşme`;
+
+  const sideList = $('users-list');
+  const grid = $('member-grid');
+  sideList.innerHTML = '';
+  grid.innerHTML = '';
+
+  const all = [
+    { id: state.myId, name: state.myName, isMe: true, afk: state.isAFK, speaking: state.gateOpen && !state.isMuted && !state.isAFK && !state.isListenerOnly, rttMs: null, lossPct: 0, routeType: 'LOCAL', volume: 1 },
+    ...remoteList.map(p => ({ ...p, isMe: false }))
+  ];
+
+  all.forEach(u => {
+    const avCol = avatarColor(u.name);
+    const stateLabel = u.isMe
+      ? (u.afk ? 'AFK' : (state.isListenerOnly ? 'Dinleyici' : (state.isMuted ? 'Susturuldu' : (u.speaking ? 'Konuşuyor' : 'Mikrofon açık'))))
+      : (u.afk ? 'AFK' : (u.speaking ? 'Konuşuyor' : 'Bağlı'));
+
+    // Sidebar member item
+    const item = document.createElement('div');
+    item.className = `member${u.speaking ? ' speaking' : ''}${u.afk ? ' afk' : ''}`;
+    item.id = `member-${u.id}`;
+
+    const av = document.createElement('div');
+    av.className = 'avatar'; av.style.setProperty('--av', avCol); av.textContent = u.name.charAt(0).toUpperCase();
+
+    const info = document.createElement('div'); info.style.minWidth = '0';
+    const b = document.createElement('b');
+    const nameSpan = document.createElement('span'); nameSpan.className = 'uname'; nameSpan.textContent = u.name;
+    b.appendChild(nameSpan);
+    if (u.isMe) { const sm = document.createElement('small'); sm.className = 'muted'; sm.textContent = '(sen)'; b.appendChild(sm); }
+    const st = document.createElement('div'); st.className = 'state'; st.id = `state-${u.id}`; st.textContent = stateLabel;
+    info.appendChild(b); info.appendChild(st);
+
+    const net = document.createElement('div');
+    net.className = 'net mono'; net.id = `net-${u.id}`;
+    net.innerHTML = u.isMe ? '—' : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20v-4m5 4v-8m5 8V8m5 12V4"/></svg> <span>${u.rttMs !== null ? u.rttMs + ' ms' : '...'}</span>`;
+
+    item.appendChild(av); item.appendChild(info); item.appendChild(net);
+
+    if (!u.isMe) {
+      const actRow = document.createElement('div'); actRow.className = 'member-actions';
+      const vol = document.createElement('div'); vol.className = 'vol';
+      vol.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8"/></svg>`;
+      const slider = document.createElement('input');
+      slider.type = 'range'; slider.min = '0'; slider.max = '2'; slider.step = '0.05'; slider.value = String(u.volume);
+      const pct = document.createElement('span'); pct.className = 'mono'; pct.textContent = `${Math.round(u.volume * 100)}%`;
+      slider.addEventListener('input', () => {
+        const val = parseFloat(slider.value);
+        pct.textContent = `${Math.round(val * 100)}%`;
+        const rec = state.peers.get(u.id);
+        if (rec) {
+          rec.volume = val;
+          if (rec.gainNode && !state.isAFK && !state.isDeafened) rec.gainNode.gain.setTargetAtTime(val, state.audioCtx.currentTime, 0.02);
+        }
+      });
+      vol.appendChild(slider); vol.appendChild(pct);
+
+      const qAct = document.createElement('div'); qAct.className = 'quick-act';
+      const teaBtn = document.createElement('button'); teaBtn.title = 'Çay gönder (10dk)';
+      teaBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8Z"/></svg>';
+      teaBtn.addEventListener('click', () => sendTea(u.id));
+
+      const nudgeBtn = document.createElement('button'); nudgeBtn.title = 'Dürt (10dk)';
+      nudgeBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg>';
+      nudgeBtn.addEventListener('click', () => nudgeUser(u.id));
+
+      qAct.appendChild(teaBtn); qAct.appendChild(nudgeBtn);
+      actRow.appendChild(vol); actRow.appendChild(qAct);
+      item.appendChild(actRow);
+    }
+    sideList.appendChild(item);
+
+    // Members Tab big card
+    const card = document.createElement('div');
+    card.className = `personcard${u.speaking ? ' speaking' : ''}`;
+    card.id = `pcard-${u.id}`;
+    const av2 = document.createElement('div');
+    av2.className = 'avatar'; av2.style.setProperty('--av', avCol); av2.textContent = u.name.charAt(0).toUpperCase();
+    const nm = document.createElement('b'); nm.textContent = u.isMe ? `${u.name} (sen)` : u.name;
+    const p = document.createElement('p'); p.id = `pstate-${u.id}`;
+    p.textContent = u.isMe ? `${stateLabel} · ${state.dspEngineType}` : `${stateLabel} · ${u.rttMs !== null ? u.rttMs + ' ms' : 'Ölçülüyor'} · ${u.routeType}`;
+    card.appendChild(av2); card.appendChild(nm); card.appendChild(p);
+
+    if (!u.isMe) {
+      const acts = document.createElement('div'); acts.className = 'personcard-acts';
+      const b1 = document.createElement('button'); b1.className = 'small'; b1.style.background = 'var(--raised)'; b1.textContent = 'Çay gönder'; b1.onclick = () => sendTea(u.id);
+      const b2 = document.createElement('button'); b2.className = 'small'; b2.style.background = 'var(--raised)'; b2.textContent = 'Dürt'; b2.onclick = () => nudgeUser(u.id);
+      acts.appendChild(b1); acts.appendChild(b2); card.appendChild(acts);
+    }
+    grid.appendChild(card);
+  });
+}
+
+function setMemberSpeakingUI(userId, speaking) {
+  const m = $(`member-${userId}`), p = $(`pcard-${userId}`), st = $(`state-${userId}`);
+  if (m) m.classList.toggle('speaking', speaking);
+  if (p) p.classList.toggle('speaking', speaking);
+  if (st) {
+    if (userId === state.myId) {
+      st.textContent = state.isAFK ? 'AFK' : (state.isListenerOnly ? 'Dinleyici' : (state.isMuted ? 'Susturuldu' : (speaking ? 'Konuşuyor' : 'Mikrofon açık')));
+    } else {
+      const rec = state.peers.get(userId);
+      if (rec) st.textContent = rec.afk ? 'AFK' : (speaking ? 'Konuşuyor' : 'Bağlı');
+    }
+  }
+}
+
+function updatePeerStatsDisplay(peerId) {
+  const rec = state.peers.get(peerId);
+  if (!rec) return;
+  const net = $(`net-${peerId}`), pst = $(`pstate-${peerId}`);
+  if (net) {
+    if (rec.healing) {
+      net.className = 'net mono bad';
+      net.innerHTML = '<span>Onarılıyor</span>';
+    } else if (rec.rttMs !== null) {
+      const cls = (rec.rttMs < 65 && rec.lossPct < 2) ? '' : (rec.rttMs < 135 ? 'mid' : 'bad');
+      net.className = `net mono ${cls}`;
+      net.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20v-4m5 4v-8m5 8V8m5 12V4"/></svg> <span>${rec.rttMs} ms</span>`;
+    }
+  }
+  if (pst) {
+    const st = rec.afk ? 'AFK' : (rec.speaking ? 'Konuşuyor' : 'Bağlı');
+    const rtt = rec.healing ? 'Onarılıyor' : (rec.rttMs !== null ? `${rec.rttMs} ms · %${rec.lossPct}` : 'Ölçülüyor');
+    const kb = rec.audioKbps > 0 ? ` · ${rec.audioKbps} kbps` : '';
+    pst.textContent = `${st} · ${rtt}${kb} · ${rec.routeType}`;
+  }
+}
+
+// --- DATA HANDLER ---
+function processData(peerId, data) {
+  if (!data || typeof data !== 'object') return;
+  const rec = getOrCreatePeerRecord(peerId);
+
+  if (typeof data.name === 'string' && data.name.trim() && !data.name.toLowerCase().includes('bağlanıyor')) {
+    const clean = data.name.trim().slice(0, 20);
+    if (rec.name !== clean) { rec.name = clean; renderMembers(); }
+  }
+
+  switch (data.type) {
+    case 'ping': if (rec.dataConn?.open) { try { rec.dataConn.send({ type: 'pong', ts: data.ts }); } catch (_) {} } break;
+    case 'pong': if (typeof data.ts === 'number') rec.dcRttMs = Math.max(1, Date.now() - data.ts); break;
+    case 'renegotiate_media': reinitiateMediaCall(peerId); break;
+    case 'name_update': rec.afk = Boolean(data.afk); renderMembers(); break;
+    case 'afk_status': rec.afk = Boolean(data.status); renderMembers(); break;
+    case 'chat':
+      if (typeof data.message === 'string') {
+        displayChatMessage(rec.name, data.message, false, { msgId: data.msgId || generateMsgId(), ts: data.ts || Date.now(), replyTo: sanitizeReplyMeta(data.replyTo) });
+      }
+      break;
+    case 'image':
+      if (typeof data.image === 'string' && data.image.startsWith('data:image/')) {
+        displayImageMessage(rec.name, data.image, false, { msgId: data.msgId || generateMsgId(), ts: data.ts || Date.now(), replyTo: sanitizeReplyMeta(data.replyTo) });
+      }
+      break;
+    case 'file_meta': handleIncomingFileMeta(rec.name, data); break;
+    case 'file_chunk': handleIncomingFileChunk(data); break;
+    case 'nudge': if (data.target === state.myId) triggerNudgeEffect(); break;
+    case 'tea': if (typeof data.from === 'string' && typeof data.toName === 'string') showTeaAnimation(data.from, data.toName); break;
+    case 'easter_egg': triggerEasterEgg(); break;
+    case 'roulette': if (typeof data.winner === 'string') showRouletteAnim(data.winner); break;
+  }
+}
+
+function sanitizeReplyMeta(r) {
+  if (!r || typeof r !== 'object' || typeof r.sender !== 'string' || typeof r.preview !== 'string') return null;
+  return { id: typeof r.id === 'string' ? r.id : '', sender: r.sender.slice(0, 24), preview: r.preview.slice(0, 120) };
+}
+function broadcastData(payload) {
+  state.peers.forEach(rec => { if (rec.dataConn?.open) { try { rec.dataConn.send(payload); } catch (_) {} } });
+}
+
+// --- CHUNKED P2P FILE TRANSFER ---
+function handleFileUpload(ev) { const f = ev.target.files[0]; ev.target.value = ''; if (f) sendFileP2P(f); }
+function getOpenDataConns() { const c = []; state.peers.forEach(r => { if (r.dataConn?.open) c.push(r.dataConn); }); return c; }
+function waitForBufferDrain(conns) {
+  return new Promise(resolve => {
+    function check() {
+      if (!conns.some(c => c.open && c.dataChannel && c.dataChannel.bufferedAmount > CONFIG.MAX_BUFFERED_AMOUNT)) resolve();
+      else setTimeout(check, 25);
+    }
+    check();
+  });
+}
+
+async function sendFileP2P(file) {
+  if (file.size > CONFIG.MAX_FILE_BYTES) { notify(`Dosya sınırı ${formatBytes(CONFIG.MAX_FILE_BYTES)}.`, 'warn'); return; }
+  const conns = getOpenDataConns();
+  if (conns.length === 0) { notify('Dosya göndermek için odada bağlı başka bir katılımcı yok.', 'warn'); return; }
+
+  const fileId = `${Date.now()}-${Math.random().toString(36).slice(2,8)}`;
+  const totalChunks = Math.max(1, Math.ceil(file.size / CONFIG.CHUNK_SIZE));
+  const meta = { type:'file_meta', fileId, msgId:generateMsgId(), ts:Date.now(), fileName:file.name, fileSize:file.size, mime:file.type || 'application/octet-stream', totalChunks };
+
+  const ui = createFileTransferMessage(state.myName, meta, true);
+  conns.forEach(c => { try { c.send(meta); } catch (_) {} });
+
+  const buffer = await file.arrayBuffer();
+  for (let i = 0; i < totalChunks; i++) {
+    await waitForBufferDrain(conns);
+    const start = i * CONFIG.CHUNK_SIZE;
+    const pkt = { type:'file_chunk', fileId, index:i, chunk: buffer.slice(start, start + CONFIG.CHUNK_SIZE) };
+    conns.forEach(c => { if (c.open) { try { c.send(pkt); } catch (_) {} } });
+    const pct = Math.round(((i + 1) / totalChunks) * 100);
+    ui.fill.style.width = `${pct}%`;
+    ui.status.textContent = pct < 100 ? `Gönderiliyor %${pct}` : 'Gönderildi';
+  }
+  finalizeFileUI(ui, URL.createObjectURL(file), file.name, meta.mime);
+}
+
+function handleIncomingFileMeta(senderName, data) {
+  if (!data.fileId || !data.fileName || data.fileSize > CONFIG.MAX_FILE_BYTES) return;
+  playSfx('msg');
+  const ui = createFileTransferMessage(senderName, data, false);
+  state.incomingFiles.set(data.fileId, { meta: data, chunks: new Array(data.totalChunks), received: 0, ui });
+}
+
+function handleIncomingFileChunk(data) {
+  const tr = state.incomingFiles.get(data.fileId);
+  if (!tr || typeof data.index !== 'number') return;
+  if (tr.chunks[data.index] === undefined) { tr.chunks[data.index] = data.chunk; tr.received++; }
+  const pct = Math.round((tr.received / tr.meta.totalChunks) * 100);
+  tr.ui.fill.style.width = `${pct}%`;
+  tr.ui.status.textContent = pct < 100 ? `Alınıyor %${pct}` : 'Hazır';
+  if (tr.received >= tr.meta.totalChunks) {
+    const blob = new Blob(tr.chunks, { type: tr.meta.mime || 'application/octet-stream' });
+    finalizeFileUI(tr.ui, URL.createObjectURL(blob), tr.meta.fileName, tr.meta.mime);
+    state.incomingFiles.delete(data.fileId);
+  }
+}
+
+function createFileTransferMessage(senderName, meta, isMe) {
+  const { article, body } = buildBaseMessage(senderName, isMe, { msgId: meta.msgId || generateMsgId(), ts: meta.ts || Date.now(), preview: `[Dosya] ${meta.fileName}`, copyText: meta.fileName });
+  const card = document.createElement('div'); card.className = 'filecard';
+  const top = document.createElement('div'); top.className = 'filecard-top';
+  const icon = document.createElement('div'); icon.className = 'fileicon';
+  icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h8"/></svg>';
+  const info = document.createElement('div'); info.className = 'fileinfo';
+  const b = document.createElement('b'); b.textContent = meta.fileName;
+  const sm = document.createElement('small'); sm.textContent = `${formatBytes(meta.fileSize)} · P2P`;
+  info.appendChild(b); info.appendChild(sm); top.appendChild(icon); top.appendChild(info);
+
+  const bar = document.createElement('div'); bar.className = 'file-bar';
+  const fill = document.createElement('div'); fill.className = 'file-bar-fill'; bar.appendChild(fill);
+
+  const foot = document.createElement('div'); foot.className = 'filecard-foot';
+  const status = document.createElement('span'); status.textContent = isMe ? 'Hazırlanıyor...' : 'Bağlanıyor...';
+  const dl = document.createElement('a'); dl.className = 'file-dl'; dl.textContent = 'İndir';
+  foot.appendChild(status); foot.appendChild(dl);
+
+  card.appendChild(top); card.appendChild(bar); card.appendChild(foot);
+  body.appendChild(card);
+  appendChatNode(article);
+  return { card, fill, status, dl };
+}
+
+function finalizeFileUI(ui, blobUrl, fileName, mime) {
+  ui.dl.href = blobUrl; ui.dl.download = fileName; ui.dl.style.display = 'inline-flex';
+  if (mime?.startsWith('image/')) {
+    const img = document.createElement('img'); img.className = 'chat-img'; img.src = blobUrl; img.alt = fileName;
+    img.onclick = () => { $('lightbox-img').src = blobUrl; showModal('lightbox'); };
+    ui.card.appendChild(img);
+  }
+}
+
+// --- SCREEN SHARE (QUALITY + SEPARATE AUDIO GAIN) ---
+function handleScreenBtnClick() {
+  if (state.screenStream) stopLocalScreenShare();
+  else showModal('stream-modal');
+}
+
+async function confirmStartScreenShare() {
+  const res = $('stream-res').value;
+  const fps = parseInt($('stream-fps').value, 10);
+  const bitrate = parseInt($('stream-bitrate').value, 10);
+  const shareAudio = $('stream-audio-chk').checked;
+  state.screenQuality = { res, fps, bitrate, audio: shareAudio };
+  hideModal('stream-modal');
+
+  const vc = { frameRate: { ideal: fps, max: fps } };
+  if (res === '720') { vc.width = { ideal: 1280, max: 1280 }; vc.height = { ideal: 720, max: 720 }; }
+  else if (res === '1080') { vc.width = { ideal: 1920, max: 1920 }; vc.height = { ideal: 1080, max: 1080 }; }
+
+  try {
+    state.screenStream = await navigator.mediaDevices.getDisplayMedia({
+      video: vc,
+      audio: shareAudio ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : false
+    });
+    const vTrack = state.screenStream.getVideoTracks()[0];
+    if (vTrack && 'contentHint' in vTrack) vTrack.contentHint = fps >= 60 ? 'motion' : 'detail';
+
+    const vid = $('shared-screen');
+    vid.srcObject = state.screenStream; vid.muted = true; vid.style.display = 'block';
+    $('stream-empty').style.display = 'none';
+    $('stream-audio-wrap').style.display = 'none';
+    $('nav-stream-pill').classList.remove('hidden');
+    $('screen-btn').classList.add('active');
+
+    const s = vTrack?.getSettings() || {};
+    const qText = `${s.height ? s.height + 'p' : (res === 'native' ? 'Doğal' : res + 'p')} · ${s.frameRate ? Math.round(s.frameRate) : fps} FPS`;
+    $('stream-title').textContent = `${state.myName} (senin yayının)`;
+    $('stream-status-tag').className = 'tag accent'; $('stream-status-tag').textContent = '● CANLI';
+    $('stream-quality-tag').textContent = qText;
+
+    state.peers.forEach((_, peerId) => callPeerWithScreen(peerId));
+    if (vTrack) vTrack.onended = () => { if (state.screenStream) stopLocalScreenShare(); };
+    switchTab('stream');
+    notify('Ekran paylaşımı başlatıldı.', 'good');
+  } catch (_) {}
+}
+
+function callPeerWithScreen(peerId) {
+  if (!state.screenStream) return;
+  const vTrack = state.screenStream.getVideoTracks()[0], s = vTrack?.getSettings() || {};
+  const qLabel = `${s.height ? s.height + 'p' : state.screenQuality.res} · ${s.frameRate ? Math.round(s.frameRate) : state.screenQuality.fps} FPS`;
+  const sCall = state.peer.call(peerId, state.screenStream, { metadata: { isScreen: true, streamerName: state.myName, qualityLabel: qLabel } });
+  if (!sCall) return;
+  state.screenCalls.set(peerId, sCall);
+
+  const applyBr = () => {
+    const pc = sCall.peerConnection; if (!pc) return;
+    const sender = pc.getSenders().find(x => x.track?.kind === 'video'); if (!sender) return;
+    const params = sender.getParameters();
+    if (!params.encodings || !params.encodings.length) params.encodings = [{}];
+    params.encodings[0].maxBitrate = state.screenQuality.bitrate;
+    params.encodings[0].maxFramerate = state.screenQuality.fps;
+    sender.setParameters(params).catch(() => {});
+  };
+  if (sCall.peerConnection) {
+    sCall.peerConnection.addEventListener('iceconnectionstatechange', () => { if (sCall.peerConnection.iceConnectionState === 'connected') applyBr(); });
+    setTimeout(applyBr, 1200);
+  }
+}
+
+function stopLocalScreenShare() {
+  if (state.screenStream) { state.screenStream.getTracks().forEach(t => t.stop()); state.screenStream = null; }
+  state.screenCalls.forEach(c => { try { c.close(); } catch (_) {} }); state.screenCalls.clear();
+  $('screen-btn').classList.remove('active');
+  if (!state.incomingScreenCall) resetStreamStageUI();
+  notify('Ekran paylaşımı durduruldu.', 'info');
+}
+
+function resetStreamStageUI() {
+  const vid = $('shared-screen'); vid.srcObject = null; vid.style.display = 'none';
+  $('stream-empty').style.display = 'flex';
+  $('stream-audio-wrap').style.display = 'none';
+  $('nav-stream-pill').classList.add('hidden');
+  $('stream-title').textContent = 'Ekran yayını';
+  $('stream-status-tag').className = 'tag'; $('stream-status-tag').textContent = 'Yayın yok';
+  $('stream-quality-tag').textContent = '—';
+}
+
+function handleIncomingScreenCall(call) {
+  call.answer();
+  call.on('stream', (stream) => {
+    state.incomingScreenCall = call;
+    const vid = $('shared-screen'); vid.srcObject = stream; vid.muted = true; vid.style.display = 'block';
+    $('stream-empty').style.display = 'none';
+    $('nav-stream-pill').classList.remove('hidden');
+
+    const streamer = call.metadata?.streamerName || 'Katılımcı';
+    $('stream-title').textContent = `${streamer} ekran paylaşıyor`;
+    $('stream-status-tag').className = 'tag accent'; $('stream-status-tag').textContent = '● CANLI';
+    $('stream-quality-tag').textContent = call.metadata?.qualityLabel || 'Canlı';
+
+    cleanupIncomingScreenAudio();
+    const audioTracks = stream.getAudioTracks();
+    if (audioTracks.length > 0) {
+      $('stream-audio-wrap').style.display = 'flex';
+      const src = state.audioCtx.createMediaStreamSource(new MediaStream(audioTracks));
+      const gain = state.audioCtx.createGain();
+      src.connect(gain); gain.connect(state.audioCtx.destination);
+      state.screenSourceNode = src; state.screenGainNode = gain;
+      applyStreamAudioGain();
+    } else {
+      $('stream-audio-wrap').style.display = 'none';
+    }
+    notify(`${streamer} ekran yayını başlattı.`, 'info');
+  });
+
+  call.on('close', () => {
+    if (state.incomingScreenCall === call) {
+      state.incomingScreenCall = null;
+      cleanupIncomingScreenAudio();
+      if (!state.screenStream) resetStreamStageUI();
+    }
+  });
+}
+
+function cleanupIncomingScreenAudio() {
+  if (state.screenSourceNode) { try { state.screenSourceNode.disconnect(); } catch (_) {} state.screenSourceNode = null; }
+  if (state.screenGainNode) { try { state.screenGainNode.disconnect(); } catch (_) {} state.screenGainNode = null; }
+}
+function applyStreamAudioGain() {
+  if (!state.screenGainNode || !state.audioCtx) return;
+  const target = (state.isAFK || state.isDeafened || state.screenMuted) ? 0 : state.screenVolume;
+  state.screenGainNode.gain.setTargetAtTime(target, state.audioCtx.currentTime, 0.02);
+}
+function toggleStreamMute() { state.screenMuted = !state.screenMuted; updateStreamMuteUI(); applyStreamAudioGain(); }
+function updateStreamMuteUI() { $('stream-mute-btn').classList.toggle('danger', state.screenMuted); }
+function toggleStreamFullscreen() {
+  const stage = $('stream-stage');
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else stage.requestFullscreen?.().catch(() => {});
+}
+
+// --- SOCIAL ACTIONS ---
+function getActiveUserNames() {
+  const list = [state.myName];
+  getVisiblePeers().forEach(p => { if (p.name && p.name !== 'Bağlanıyor...') list.push(p.name); });
+  return list;
+}
+
+function startRoulette() {
+  const users = getActiveUserNames();
+  if (users.length < 2) { notify('Kader çarkı için en az 2 kişi olmalı.', 'warn'); return; }
+  if (!canDoAction('roulette', 8)) return;
+  const btn = $('roulette-btn'); btn.disabled = true;
+  setTimeout(() => { btn.disabled = false; }, 8 * 60 * 1000);
+  const winner = users[Math.floor(Math.random() * users.length)];
+  broadcastData({ type: 'roulette', winner });
+  showRouletteAnim(winner);
+}
+
+function showRouletteAnim(winnerName) {
+  const ov = $('roulette-overlay'), disp = $('roulette-name');
+  ov.classList.add('show'); disp.classList.remove('winner');
+  const users = getActiveUserNames(); let ticks = 0;
+  const iv = setInterval(() => {
+    playSfx('roulette_tick'); disp.textContent = users[ticks % users.length]; ticks++;
+    if (ticks >= 28) {
+      clearInterval(iv); disp.textContent = winnerName; disp.classList.add('winner'); playSfx('roulette_win');
+      setTimeout(() => ov.classList.remove('show'), 3200);
+      displaySystemMessage(`Kader çarkı sonucu: ${winnerName}`);
+    }
+  }, 90);
+}
+
+function sendTea(peerId) {
+  const rec = state.peers.get(peerId);
+  if (!rec || !canDoAction(`${peerId}_tea`, 10)) return;
+  broadcastData({ type: 'tea', from: state.myName, toName: rec.name });
+  showTeaAnimation(state.myName, rec.name);
+  displaySystemMessage(`${state.myName}, ${rec.name} kişisine çay gönderdi.`);
+}
+
+function showTeaAnimation(from, to) {
+  playSfx('tea');
+  $('tea-text').textContent = `${from}, ${to} kişisine sıcak çay gönderdi!`;
+  $('tea-toast').classList.add('show');
+  clearTimeout(state.teaTimer);
+  state.teaTimer = setTimeout(() => $('tea-toast').classList.remove('show'), 3200);
+}
+
+function nudgeUser(peerId) {
+  const rec = state.peers.get(peerId);
+  if (!rec?.dataConn?.open || !canDoAction(`${peerId}_nudge`, 10)) return;
+  rec.dataConn.send({ type: 'nudge', target: peerId, from: state.myName });
+  displaySystemMessage(`${state.myName}, ${rec.name} kişisini dürttü.`);
+}
+
+function triggerNudgeEffect() {
+  playSfx('nudge');
+  document.body.classList.add('shaking');
+  $('nudge-flash').style.display = 'flex';
+  setTimeout(() => { document.body.classList.remove('shaking'); $('nudge-flash').style.display = 'none'; }, 500);
+}
+
+// --- ADVANCED CHAT ---
+function setReplyTarget(id, sender, preview) {
+  state.replyingTo = { id, sender, preview: preview.slice(0, 110) };
+  $('replytext').textContent = `${sender} adlı kişiye yanıt: ${state.replyingTo.preview}`;
+  $('replybar').classList.add('show');
+  chatInput.focus();
+}
+function clearReplyTarget() { state.replyingTo = null; $('replybar').classList.remove('show'); }
+
+function jumpToMessage(msgId) {
+  const entry = state.messages.get(msgId);
+  if (!entry?.el) return;
+  entry.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  entry.el.classList.remove('highlighted'); void entry.el.offsetWidth; entry.el.classList.add('highlighted');
+}
+
+function sendChatMessage(e) {
+  if (e) e.preventDefault();
+  const text = chatInput.value.trim();
+  if (!text) return;
+
+  if (text.toLowerCase() === '/revere') {
+    triggerEasterEgg(); broadcastData({ type: 'easter_egg' });
+    displaySystemMessage('Gizli protokol aktif: Revere ağına bağlanıldı.');
+    chatInput.value = ''; chatInput.style.height = 'auto'; clearReplyTarget();
+    return;
+  }
+
+  const msgId = generateMsgId(), ts = Date.now(), replyTo = state.replyingTo ? { ...state.replyingTo } : null;
+  displayChatMessage(state.myName, text, true, { msgId, ts, replyTo });
+  broadcastData({ type: 'chat', name: state.myName, message: text, msgId, ts, replyTo });
+  chatInput.value = ''; chatInput.style.height = 'auto'; clearReplyTarget();
+}
+
+function appendChatNode(node) {
+  const log = $('chatlog');
+  log.appendChild(node);
+  log.scrollTop = log.scrollHeight;
+}
+
+function displaySystemMessage(text) {
+  const div = document.createElement('div'); div.className = 'sys';
+  div.innerHTML = `<i class="dot"></i><span></span><span class="mono" style="margin-left:auto">${formatTime()}</span>`;
+  div.children[1].textContent = text;
+  appendChatNode(div);
+}
+
+function buildBaseMessage(senderName, isMe, opts) {
+  const { msgId, ts, replyTo, preview, copyText } = opts;
+  const article = document.createElement('article');
+  article.className = `message${isMe ? ' me-msg' : ''}`;
+  article.dataset.msgId = msgId;
+
+  const av = document.createElement('div');
+  av.className = 'avatar'; av.style.setProperty('--av', avatarColor(senderName));
+  av.textContent = senderName.charAt(0).toUpperCase();
+
+  const body = document.createElement('div'); body.className = 'msgbody';
+  const head = document.createElement('div'); head.className = 'msghead';
+
+  const b = document.createElement('b'); if (isMe) b.className = 'me'; b.textContent = senderName;
+  const time = document.createElement('time'); time.className = 'mono'; time.textContent = formatTime(ts);
+
+  const acts = document.createElement('div'); acts.className = 'msg-acts';
+  const repBtn = document.createElement('button'); repBtn.className = 'icon'; repBtn.title = 'Yanıtla';
+  repBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5-6 6 6 6m-6-6h11a6 6 0 0 1 6 6v2"/></svg>';
+  repBtn.onclick = () => setReplyTarget(msgId, senderName, preview);
+  acts.appendChild(repBtn);
+
+  if (copyText) {
+    const cpBtn = document.createElement('button'); cpBtn.className = 'icon'; cpBtn.title = 'Kopyala';
+    cpBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+    cpBtn.onclick = () => copyTextSafe(copyText, 'Mesaj kopyalandı.');
+    acts.appendChild(cpBtn);
+  }
+
+  head.appendChild(b); head.appendChild(time); head.appendChild(acts);
+  body.appendChild(head);
+
+  if (replyTo) {
+    const q = document.createElement('div'); q.className = 'reply-quote';
+    q.onclick = () => jumpToMessage(replyTo.id);
+    const qs = document.createElement('strong'); qs.textContent = `↳ ${replyTo.sender}`;
+    const qt = document.createElement('span'); qt.textContent = replyTo.preview;
+    q.appendChild(qs); q.appendChild(qt); body.appendChild(q);
+  }
+
+  article.appendChild(av); article.appendChild(body);
+  state.messages.set(msgId, { sender: senderName, preview, el: article });
+  return { article, body };
+}
+
+function renderRichText(text) {
+  const wrap = document.createElement('div'); wrap.className = 'msg-text';
+  const fence = /```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g;
+  let last = 0, m;
+  while ((m = fence.exec(text)) !== null) {
+    if (m.index > last) appendInline(wrap, text.slice(last, m.index));
+    const lang = (m[1] || 'KOD').toUpperCase(), codeTxt = m[2].replace(/\n$/, '');
+    const cb = document.createElement('div'); cb.className = 'code-block';
+    const ch = document.createElement('div'); ch.className = 'code-block-head';
+    const ls = document.createElement('span'); ls.className = 'mono'; ls.textContent = lang;
+    const btn = document.createElement('button'); btn.className = 'small'; btn.textContent = 'Kopyala';
+    btn.onclick = () => copyTextSafe(codeTxt, 'Kod bloğu kopyalandı.');
+    ch.appendChild(ls); ch.appendChild(btn);
+    const pre = document.createElement('pre'), code = document.createElement('code');
+    code.textContent = codeTxt; pre.appendChild(code); cb.appendChild(ch); cb.appendChild(pre);
+    wrap.appendChild(cb);
+    last = fence.lastIndex;
+  }
+  if (last < text.length) appendInline(wrap, text.slice(last));
+  return wrap;
+}
+
+function appendInline(parent, seg) {
+  const rx = /(`[^`\n]+`)|(https?:\/\/[^\s<>"']+)/g;
+  let last = 0, m;
+  while ((m = rx.exec(seg)) !== null) {
+    if (m.index > last) parent.appendChild(document.createTextNode(seg.slice(last, m.index)));
+    if (m[1]) {
+      const c = document.createElement('code'); c.className = 'inline-code'; c.textContent = m[1].slice(1, -1); parent.appendChild(c);
+    } else if (m[2]) {
+      let url = m[2], trail = '';
+      while (/[.,;:!?)\]]$/.test(url)) { trail = url.slice(-1) + trail; url = url.slice(0, -1); }
+      try {
+        const u = new URL(url);
+        if (u.protocol === 'http:' || u.protocol === 'https:') {
+          const a = document.createElement('a'); a.className = 'chat-link'; a.href = u.href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = url;
+          parent.appendChild(a);
+        } else parent.appendChild(document.createTextNode(url));
+      } catch (_) { parent.appendChild(document.createTextNode(url)); }
+      if (trail) parent.appendChild(document.createTextNode(trail));
+    }
+    last = rx.lastIndex;
+  }
+  if (last < seg.length) parent.appendChild(document.createTextNode(seg.slice(last)));
+}
+
+function displayChatMessage(senderName, text, isMe, opts = {}) {
+  if (!isMe) playSfx('msg');
+  const { article, body } = buildBaseMessage(senderName, isMe, {
+    msgId: opts.msgId || generateMsgId(), ts: opts.ts || Date.now(), replyTo: opts.replyTo,
+    preview: text.replace(/\s+/g, ' ').trim(), copyText: text
+  });
+  body.appendChild(renderRichText(text));
+  appendChatNode(article);
+}
+
+// --- IMAGES & CTRL+V ---
+function handleImageUpload(ev) { const f = ev.target.files[0]; ev.target.value = ''; if (f) sendClipboardOrUploadedImage(f, false); }
+
+function sendClipboardOrUploadedImage(file, fromClip) {
+  if (fromClip) notify('Panodaki görsel gönderiliyor...', 'info');
+  const msgId = generateMsgId(), ts = Date.now(), replyTo = state.replyingTo ? { ...state.replyingTo } : null;
+  compressImage(file).then(dataUrl => {
+    displayImageMessage(state.myName, dataUrl, true, { msgId, ts, replyTo });
+    broadcastData({ type: 'image', name: state.myName, image: dataUrl, msgId, ts, replyTo });
+    clearReplyTarget();
+  }).catch(() => {
+    notify('Görsel büyük, P2P dosya transferine geçiriliyor...', 'info');
+    sendFileP2P(file);
+  });
+}
+
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader(); r.onerror = () => reject();
+    r.onload = (e) => {
+      const img = new Image(); img.onerror = () => reject();
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > CONFIG.MAX_IMAGE_DIM || height > CONFIG.MAX_IMAGE_DIM) {
+          const ratio = Math.min(CONFIG.MAX_IMAGE_DIM / width, CONFIG.MAX_IMAGE_DIM / height);
+          width = Math.round(width * ratio); height = Math.round(height * ratio);
+        }
+        const cv = document.createElement('canvas'); cv.width = width; cv.height = height;
+        cv.getContext('2d').drawImage(img, 0, 0, width, height);
+        let q = 0.82, out = cv.toDataURL('image/jpeg', q);
+        while (out.length > CONFIG.MAX_IMAGE_BYTES && q > 0.3) { q -= 0.15; out = cv.toDataURL('image/jpeg', q); }
+        if (out.length > CONFIG.MAX_IMAGE_BYTES * 1.5) reject(); else resolve(out);
+      };
+      img.src = e.target.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+function displayImageMessage(senderName, imgData, isMe, opts = {}) {
+  if (!isMe) playSfx('msg');
+  const { article, body } = buildBaseMessage(senderName, isMe, {
+    msgId: opts.msgId || generateMsgId(), ts: opts.ts || Date.now(), replyTo: opts.replyTo, preview: '[Görsel]', copyText: null
+  });
+  const img = document.createElement('img'); img.className = 'chat-img'; img.src = imgData; img.alt = 'Paylaşılan görsel';
+  img.onclick = () => { $('lightbox-img').src = imgData; showModal('lightbox'); };
+  body.appendChild(img);
+  appendChatNode(article);
+}
+
+// --- BOTTOM CONTROLS (MUTE, DEAFEN, AFK) ---
+function syncMicTrackEnabled() {
+  const track = state.rawMicStream?.getAudioTracks()[0];
+  if (track && !state.isListenerOnly) track.enabled = !state.isMuted && !state.isAFK;
+  syncGateParams();
+}
+
+function syncRemoteVolumes() {
+  if (!state.audioCtx) return;
+  const mutedAll = state.isAFK || state.isDeafened;
+  state.peers.forEach(rec => {
+    if (rec.gainNode) rec.gainNode.gain.setTargetAtTime(mutedAll ? 0 : rec.volume, state.audioCtx.currentTime, 0.02);
+  });
+  applyStreamAudioGain();
+}
+
+function updateSelfUI() {
+  const nm = state.myName || 'Operatör';
+  $('self-name').textContent = nm;
+  $('self-avatar').textContent = nm.charAt(0).toUpperCase();
+  $('self-avatar').style.setProperty('--av', avatarColor(nm));
+
+  const micOff = state.isMuted || state.isListenerOnly || state.isAFK;
+  $('mic-btn').classList.toggle('active', !micOff);
+  $('mic-btn').classList.toggle('danger', state.isMuted && !state.isAFK);
+
+  $('deafen-btn').classList.toggle('active', !state.isDeafened && !state.isAFK);
+  $('deafen-btn').classList.toggle('danger', state.isDeafened);
+
+  $('afk-btn').classList.toggle('active', state.isAFK);
+
+  const stEl = $('self-state');
+  const tag = $('mic-status-tag'), dot = $('mic-status-dot'), txt = $('mic-status-text');
+
+  if (state.isAFK) {
+    stEl.textContent = '● AFK modunda'; stEl.className = 'warn';
+    tag.className = 'tag warn'; dot.className = 'dot warn'; txt.textContent = 'AFK';
+  } else if (state.isListenerOnly) {
+    stEl.textContent = '● Dinleyici modu'; stEl.className = 'warn';
+    tag.className = 'tag warn'; dot.className = 'dot warn'; txt.textContent = 'Dinleyici';
+  } else if (state.isMuted) {
+    stEl.textContent = '● Mikrofon kapalı'; stEl.className = 'danger';
+    tag.className = 'tag danger'; dot.className = 'dot danger'; txt.textContent = 'Kapalı';
+  } else if (state.isDeafened) {
+    stEl.textContent = '● Sağırlaştırıldı'; stEl.className = 'danger';
+    tag.className = 'tag good'; dot.className = 'dot'; txt.textContent = 'Açık';
+  } else {
+    stEl.textContent = '● Mikrofon açık'; stEl.className = '';
+    tag.className = 'tag good'; dot.className = 'dot'; txt.textContent = 'Açık';
+  }
+}
+
+function toggleMute() {
+  if (state.isListenerOnly) { notify('Mikrofon algılanmadı (Dinleyici modu).', 'warn'); return; }
+  state.isMuted = !state.isMuted;
+  syncMicTrackEnabled();
+  updateSelfUI();
+  setMemberSpeakingUI(state.myId, false);
+}
+
+function toggleDeafen() {
+  state.isDeafened = !state.isDeafened;
+  syncRemoteVolumes();
+  updateSelfUI();
+  notify(state.isDeafened ? 'Gelen sesler susturuldu (Sağırlaştırıldı).' : 'Dinleme tekrar açıldı.', 'info');
+}
+
+function toggleAFK() {
+  state.isAFK = !state.isAFK;
+  syncMicTrackEnabled();
+  syncRemoteVolumes();
+  updateSelfUI();
+  renderMembers();
+  broadcastData({ type: 'afk_status', status: state.isAFK });
+}
+// --- AÇILIŞ ANİMASYONU KONTROLÜ ---
+(function initSplash() {
+  const splash = $('splash-screen');
+  if (!splash) return;
+  let dismissed = false;
+
+  function dismissSplash() {
+    if (dismissed) return;
+    dismissed = true;
+    clearTimeout(autoTimer);
+    splash.classList.add('leaving');
+    document.body.classList.remove('splashing');
+
+    setTimeout(() => {
+      splash.remove();
+      const u = $('username'), p = $('password');
+      if (u && p) (u.value.trim() ? p : u).focus();
+    }, 450);
+  }
+
+  const autoTimer = setTimeout(dismissSplash, 1900);
+  splash.addEventListener('click', dismissSplash, { once: true });
+  window.addEventListener('keydown', dismissSplash, { once: true });
+})();
+</script>
+</body>
+</html>
