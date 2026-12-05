@@ -1,649 +1,983 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RevereGames | By Emirhan BAYRAK</title>
-    <style>
-        /* --- GELİŞMİŞ TEMA VE DEĞİŞKENLER --- */
-        :root {
-            --bg-deep: #030303;
-            --bg-panel: #0a0a0a;
-            --bg-card: #111111;
-            --text-main: #f0f0f0;
-            --text-dim: #888888;
-            --rev-red: #d90000;
-            --rev-red-glow: #ff1a1a;
-            --border-subtle: #222222;
-            --border-focus: #444444;
-        }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RevereGames — Signature Studio | Emirhan Bayrak</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;
+  font-size:14px;
+  color-scheme:dark;
+  --bg:#121114;
+  --side:#19171b;
+  --panel:#1d1a1f;
+  --raised:#29242a;
+  --line:#352d35;
+  --text:#f4edf0;
+  --muted:#a79aa4;
+  --soft:#c8b9c2;
+  --accent:#e77991;
+  --accentbg:#462832;
+  --good:#6fd2ba;
+  --warn:#e6b86a;
+  --danger:#ff8694;
+  --radius:8px;
+}
 
-        /* Özel Scrollbar */
-        ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: var(--bg-deep); }
-        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: var(--rev-red); }
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  overflow-x:hidden;
+  line-height:1.5;
+}
 
-        html { scroll-behavior: smooth; }
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:10px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
 
-        body {
-            font-family: 'Consolas', 'Segoe UI', monospace, sans-serif;
-            background-color: var(--bg-deep);
-            color: var(--text-main);
-            margin: 0;
-            padding: 0;
-            overflow-x: hidden;
-        }
+a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit}
+button{
+  cursor:pointer;border:1px solid transparent;background:transparent;
+  border-radius:var(--radius);display:inline-flex;align-items:center;justify-content:center;
+  gap:8px;padding:9px 14px;white-space:nowrap;
+  transition:background .18s,border-color .18s,color .18s,transform .18s;
+}
+button:hover{background:var(--raised);border-color:var(--line)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg{width:16px;height:16px;flex:none;vertical-align:middle}
 
-        /* --- CRT EKRAN / SCANLINE EFEKTİ VE YENİ TİTREŞİM --- */
-        @keyframes crtFlicker {
-            0% { opacity: 0.55; } 5% { opacity: 0.65; } 10% { opacity: 0.55; }
-            15% { opacity: 0.7; } 100% { opacity: 0.6; }
-        }
-        .scanlines {
-            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-            background: linear-gradient(to bottom, transparent 50%, rgba(0, 0, 0, 0.25) 51%);
-            background-size: 100% 4px; pointer-events: none; z-index: 9999;
-            opacity: 0.6; animation: crtFlicker 0.15s infinite; /* Titreşim Eklendi */
-        }
+.mono{font-family:Consolas,"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--good);display:inline-block;flex:none}
+.dot.accent{background:var(--accent)}
 
-        /* YENİ: Nefes Alan Arkaplan Işığı */
-        @keyframes breatheGlow {
-            0% { transform: translateX(-50%) scale(1); opacity: 0.7; }
-            100% { transform: translateX(-50%) scale(1.15); opacity: 1; }
-        }
-        .bg-glow {
-            position: absolute; width: 600px; height: 600px;
-            background: radial-gradient(circle, rgba(217, 0, 0, 0.05) 0%, transparent 70%);
-            top: -200px; left: 50%; transform: translateX(-50%);
-            z-index: -1; pointer-events: none;
-            animation: breatheGlow 4s infinite alternate ease-in-out; /* Animasyon Eklendi */
-        }
+.btn-primary{
+  background:var(--accent);color:#14131a;font-weight:700;border-color:transparent;
+}
+.btn-primary:hover{
+  background:color-mix(in srgb,var(--accent) 88%,#fff);border-color:transparent;transform:translateY(-1px);
+}
+.btn-secondary{
+  background:var(--panel);border-color:var(--line);color:var(--text);font-weight:600;
+}
+.btn-secondary:hover{
+  background:var(--raised);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));color:var(--accent);
+}
+.tag{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:11px;color:var(--muted);border:1px solid var(--line);
+  background:var(--panel);padding:4px 9px;border-radius:6px;
+}
+.tag.good{color:var(--good);border-color:color-mix(in srgb,var(--good) 35%,var(--line))}
+.tag.accent{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,var(--line));background:var(--accentbg)}
 
-        /* --- GELİŞMİŞ NAVBAR --- */
-        nav {
-            position: fixed; top: 0; width: 100%;
-            background: rgba(3, 3, 3, 0.9); backdrop-filter: blur(12px);
-            border-bottom: 1px solid var(--border-subtle);
-            z-index: 1000; display: flex; justify-content: space-between;
-            align-items: center; padding: 1rem 4rem; box-sizing: border-box; text-transform: uppercase;
-        }
+/* --- TOPBAR (NIGSI 2 SIGNATURE STYLE) --- */
+.topbar{
+  position:sticky;top:0;z-index:100;
+  height:58px;display:flex;align-items:center;padding:0 28px;gap:18px;
+  background:color-mix(in srgb,var(--side) 92%,transparent);
+  backdrop-filter:blur(12px);
+  border-top:2px solid var(--accent);
+  border-bottom:1px solid var(--line);
+}
+.brand{
+  display:flex;align-items:center;gap:10px;
+  font-weight:800;letter-spacing:2px;font-size:16px;text-transform:uppercase;
+}
+.brand span{color:var(--accent)}
+.mark{
+  width:30px;height:30px;border-radius:4px;display:grid;place-items:center;
+  background:var(--accent);color:#15131a;flex:none;
+}
+.mark svg{width:19px;height:19px;stroke-width:2.3}
+.edition{
+  font-size:10px;letter-spacing:1.5px;color:var(--muted);
+  border-left:1px solid var(--line);padding-left:16px;text-transform:uppercase;
+}
+.spacer{flex:1}
+.nav-links{display:flex;align-items:center;gap:4px}
+.nav-links a{
+  font-size:12px;font-weight:600;color:var(--muted);padding:7px 11px;border-radius:6px;
+  transition:color .15s,background .15s;
+}
+.nav-links a:hover{color:var(--text);background:var(--raised)}
+.top-nigsi-btn{
+  padding:7px 12px;font-size:12px;font-weight:700;border-radius:6px;
+  background:var(--accentbg);color:var(--accent);
+  border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
+}
+.top-nigsi-btn:hover{
+  background:var(--accent);color:#14131a;border-color:var(--accent);
+}
 
-        .nav-brand { font-size: 1.8rem; font-weight: 900; color: var(--text-main); text-decoration: none; letter-spacing: 3px; }
-        .nav-brand span { color: var(--rev-red); }
+/* --- HERO SECTION --- */
+.hero{
+  position:relative;overflow:hidden;
+  padding:96px 28px 80px;
+  border-bottom:1px solid var(--line);
+  background:
+    radial-gradient(circle at 50% -10%,color-mix(in srgb,var(--accent) 16%,transparent) 0%,transparent 55%),
+    linear-gradient(180deg,var(--side) 0%,var(--bg) 100%);
+}
+.hero::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.3;
+  background-image:
+    linear-gradient(var(--line) 1px,transparent 1px),
+    linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:36px 36px;
+  mask-image:radial-gradient(ellipse at 50% 35%,#000 20%,transparent 75%);
+}
+.hero-inner{
+  position:relative;max-width:1240px;margin:0 auto;
+  display:grid;grid-template-columns:1.35fr .65fr;gap:36px;align-items:center;
+}
+.hero-kicker{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.hero h1{
+  margin:0;font-size:clamp(34px,5vw,56px);line-height:1.06;
+  font-weight:800;letter-spacing:-1px;
+}
+.hero h1 span{color:var(--accent)}
+.hero-sub{
+  margin:18px 0 28px;max-width:600px;color:var(--soft);font-size:15px;line-height:1.7;
+  border-left:2px solid var(--accent);padding-left:14px;
+}
+.hero-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 
-        .nav-links a {
-            color: var(--text-dim); text-decoration: none; font-size: 0.9rem; font-weight: bold;
-            margin-left: 2rem; letter-spacing: 2px; transition: color 0.3s, text-shadow 0.3s;
-        }
-        .nav-links a:hover { color: var(--text-main); text-shadow: 0 0 10px var(--rev-red-glow); }
+/* Hero Right Console Card */
+.hero-console{
+  background:linear-gradient(145deg,var(--panel),#221920);
+  border:1px solid var(--line);border-top:2px solid var(--accent);
+  border-radius:var(--radius);padding:18px;
+  display:flex;flex-direction:column;gap:12px;
+  box-shadow:0 20px 50px #0006;
+}
+.console-head{
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);
+  padding-bottom:10px;border-bottom:1px solid var(--line);
+}
+.console-metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.metric{
+  background:var(--side);border:1px solid var(--line);border-radius:6px;padding:10px 12px;
+}
+.metric small{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.metric strong{display:block;font-size:20px;margin-top:3px;color:var(--text)}
+.metric strong.accent{color:var(--accent)}
+.metric strong.good{color:var(--good)}
+.console-spot{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;
+  background:var(--side);border:1px solid var(--line);border-left:2px solid var(--good);
+  border-radius:6px;font-size:12px;
+}
+.console-spot b{display:block;font-size:12px}
+.console-spot span{display:block;font-size:11px;color:var(--muted)}
 
-        /* --- HERO SECTİON --- */
-        .hero {
-            min-height: 100vh; display: flex; flex-direction: column; justify-content: center;
-            align-items: center; text-align: center; position: relative; padding: 0 2rem;
-        }
+/* --- SECTIONS --- */
+.section{max-width:1240px;margin:0 auto;padding:64px 28px}
+.section-head{
+  display:flex;align-items:flex-end;justify-content:space-between;gap:16px;
+  flex-wrap:wrap;margin-bottom:24px;padding-bottom:14px;border-bottom:1px solid var(--line);
+}
+.section-head h2{margin:0;font-size:24px;font-weight:750;letter-spacing:-.4px}
+.section-head p{margin:4px 0 0;font-size:12px;color:var(--muted)}
 
-        .glitch-title { font-size: 6vw; font-weight: 900; text-transform: uppercase; letter-spacing: 5px; margin: 0; animation: pulse 4s infinite alternate; }
-        @keyframes pulse { 0% { text-shadow: 0 0 10px rgba(217,0,0,0.2); } 100% { text-shadow: 0 0 30px rgba(217,0,0,0.6); } }
-        .glitch-title span { color: var(--rev-red); }
+/* --- CATALOG TOOLBAR --- */
+.toolbar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  flex-wrap:wrap;margin-bottom:24px;
+}
+.filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.filter-btn{
+  font-size:12px;font-weight:600;padding:7px 12px;border-radius:6px;
+  color:var(--muted);background:var(--panel);border-color:var(--line);
+}
+.filter-btn:hover{color:var(--text);background:var(--raised)}
+.filter-btn.active{
+  background:var(--accentbg);color:var(--accent);
+  border-color:color-mix(in srgb,var(--accent) 42%,transparent);
+}
+.search-wrap{
+  position:relative;display:flex;align-items:center;
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:0 10px;width:min(280px,100%);transition:border-color .15s;
+}
+.search-wrap:focus-within{border-color:var(--accent)}
+.search-wrap svg{color:var(--muted);width:15px;height:15px}
+.search-wrap input{
+  background:none;border:0;outline:0;padding:8px 8px;width:100%;font-size:13px;color:var(--text);
+}
+.search-wrap input::placeholder{color:var(--muted)}
 
-        .hero-subtitle {
-            font-family: 'Segoe UI', sans-serif; color: var(--text-dim); font-size: 1.2rem; max-width: 700px;
-            margin: 2rem 0 3rem; line-height: 1.8; border-left: 2px solid var(--rev-red); padding-left: 1rem; text-align: left;
-        }
+/* --- PROJECT GRID & CARDS --- */
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));
+  gap:20px;
+}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--line);
+  border-radius:var(--radius);overflow:hidden;
+  display:flex;flex-direction:column;
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+.card:hover{
+  transform:translateY(-3px);
+  border-color:color-mix(in srgb,var(--accent) 38%,var(--line));
+  border-top-color:var(--accent);
+  box-shadow:0 16px 36px #0007;
+}
+.card.featured{
+  border-top-color:var(--accent);
+  background:linear-gradient(160deg,var(--panel),#231920);
+}
+.card-visual{
+  position:relative;aspect-ratio:16/10;background:var(--side);overflow:hidden;
+  border-bottom:1px solid var(--line);
+}
+.card-visual img{
+  width:100%;height:100%;object-fit:cover;display:block;
+  transition:transform .35s ease;
+}
+.card:hover .card-visual img{transform:scale(1.04)}
+.card-visual-fallback{
+  position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+  font-weight:800;letter-spacing:2px;color:var(--muted);font-size:13px;
+  background:radial-gradient(circle at 50% 40%,var(--raised),var(--side));
+}
+.card-visual.img-err img{display:none}
+.card-visual.img-err .card-visual-fallback{display:flex}
 
-        .action-btn {
-            background: transparent; color: var(--text-main); border: 1px solid var(--border-focus);
-            padding: 1rem 2.5rem; font-size: 1rem; font-weight: bold; text-transform: uppercase;
-            letter-spacing: 2px; text-decoration: none; position: relative; overflow: hidden; transition: all 0.4s;
-        }
-        .action-btn::before { content: ""; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: var(--rev-red); transition: all 0.4s; z-index: -1; }
-        .action-btn:hover::before { left: 0; }
-        .action-btn:hover { border-color: var(--rev-red); box-shadow: 0 0 20px rgba(217,0,0,0.4); }
+.card-badge{
+  position:absolute;top:10px;right:10px;
+  font-size:10px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;
+  padding:4px 8px;border-radius:5px;
+  background:rgba(18,17,20,.86);backdrop-filter:blur(6px);
+  border:1px solid var(--line);color:var(--soft);
+}
+.card.featured .card-badge{
+  border-color:color-mix(in srgb,var(--accent) 55%,transparent);color:var(--accent);
+}
+.card-body{
+  padding:16px 18px 18px;display:flex;flex-direction:column;flex:1;
+}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.card-head h3{margin:0;font-size:17px;font-weight:700;letter-spacing:-.2px}
+.card-desc{margin:0 0 14px;font-size:13px;color:var(--muted);line-height:1.55;flex:1}
+.tech-stack{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tech-stack span{
+  font-size:10px;color:var(--soft);background:var(--side);
+  border:1px solid var(--line);padding:3px 7px;border-radius:4px;
+}
+.card-play{
+  width:100%;padding:10px 12px;font-size:12px;font-weight:700;letter-spacing:.6px;
+  background:var(--raised);border:1px solid var(--line);color:var(--text);
+}
+.card:hover .card-play{
+  background:var(--accentbg);border-color:color-mix(in srgb,var(--accent) 45%,transparent);color:var(--accent);
+}
+.card.featured .card-play{
+  background:var(--accent);color:#14131a;border-color:transparent;
+}
+.card.featured:hover .card-play{
+  background:color-mix(in srgb,var(--accent) 88%,#fff);color:#14131a;
+}
 
-        /* --- ORTAK BÖLÜM YAPISI --- */
-        .section-container { max-width: 1300px; margin: 0 auto; padding: 8rem 2rem; }
-        .section-header { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 4rem; }
-        .section-header h2 { font-size: 2.5rem; text-transform: uppercase; letter-spacing: 2px; margin: 0; }
-        .header-line { height: 1px; flex-grow: 1; background: linear-gradient(90deg, var(--rev-red) 0%, transparent 100%); }
+.empty-state{
+  display:none;text-align:center;padding:48px 20px;
+  background:var(--panel);border:1px dashed var(--line);border-radius:var(--radius);
+  color:var(--muted);
+}
 
-        /* --- OYUN KARTLARI VE YENİ HOVER EFEKTİ --- */
-        .grid-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 3rem; }
-        .project-card { background: var(--bg-card); border: 1px solid var(--border-subtle); position: relative; overflow: hidden; transition: border-color 0.4s, transform 0.4s; }
-        
-        /* YENİ: Kartın üstünden geçen ışık efekti */
-        .project-card::after {
-            content: ""; position: absolute; top: 0; left: -150%; width: 50%; height: 100%;
-            background: linear-gradient(to right, transparent, rgba(255,255,255,0.05), transparent);
-            transform: skewX(-25deg); transition: left 0.6s ease; z-index: 10; pointer-events: none;
-        }
-        .project-card:hover::after { left: 200%; }
-        .project-card:hover { border-color: var(--rev-red); transform: translateY(-5px); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+/* --- DEVELOPER PROFILE --- */
+.dev-panel{
+  display:grid;grid-template-columns:1.3fr .7fr;gap:28px;
+  background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--accent);
+  border-radius:var(--radius);padding:28px;
+}
+.dev-bio h3{margin:0 0 10px;font-size:20px;font-weight:750}
+.dev-bio p{margin:0 0 12px;color:var(--soft);line-height:1.7}
+.dev-bio p:last-child{margin-bottom:0}
+.sys-stats{
+  background:var(--side);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px;display:flex;flex-direction:column;gap:10px;justify-content:center;
+}
+.stat-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding-bottom:10px;border-bottom:1px solid var(--line);font-size:12px;
+}
+.stat-row:last-child{padding-bottom:0;border-bottom:0}
+.stat-row span{color:var(--muted)}
+.stat-row strong{color:var(--text);text-align:right}
 
-       .project-visual { 
-            height: 250px; 
-            background-color: #000; 
-            background-size: 100% 100%; /* Resimleri kutuya hiç boşluk kalmayacak şekilde tam sığdırır */
-            background-position: center; 
-            background-repeat: no-repeat;
-            position: relative; 
-            display: flex; 
-            align-items: center; 
-            justify-content: center; 
-            color: transparent; 
-        }
-        .status-badge { position: absolute; top: 1rem; right: 1rem; background: rgba(0,0,0,0.8); border: 1px solid var(--rev-red); color: var(--rev-red); padding: 0.3rem 0.8rem; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; }
-        .project-content { padding: 2rem; position: relative; }
-        .project-content h3 { margin: 0 0 1rem; font-size: 1.8rem; color: var(--text-main); }
-        .project-content p { color: var(--text-dim); font-family: 'Segoe UI', sans-serif; margin-bottom: 1.5rem; line-height: 1.6; }
-        .tech-stack { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
-        .tech-stack span { font-size: 0.75rem; color: var(--text-main); background: #1a1a1a; padding: 0.3rem 0.6rem; border: 1px solid #333; }
-        
-        .play-link {
-            display: block; width: 100%; text-align: center; padding: 1rem; background: #111;
-            border: 1px solid var(--border-subtle); color: var(--text-main); text-transform: uppercase;
-            font-weight: bold; letter-spacing: 1px; transition: all 0.3s; cursor: pointer; font-family: inherit;
-        }
-        .project-card:hover .play-link { background: var(--rev-red); border-color: var(--rev-red); color: #fff; box-shadow: 0 0 15px rgba(217,0,0,0.3); }
+/* --- ACCESS / CONTACT PANEL --- */
+.contact-panel{
+  background:linear-gradient(135deg,var(--panel),#221920);
+  border:1px solid var(--line);border-left:2px solid var(--accent);
+  border-radius:var(--radius);padding:26px 28px;
+  display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
+}
+.contact-panel h3{margin:0 0 5px;font-size:18px}
+.contact-panel p{margin:0;color:var(--muted);font-size:13px}
 
-        /* --- OYUN TERMİNALİ (MODAL) %16:9 DEVASA ORAN --- */
-        @keyframes modalOpen {
-            0% { transform: scale(0.9); opacity: 0; filter: blur(5px); }
-            100% { transform: scale(1); opacity: 1; filter: blur(0); }
-        }
+footer{
+  margin-top:24px;border-top:1px solid var(--line);background:var(--side);
+  padding:20px 28px;display:flex;align-items:center;justify-content:space-between;
+  gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);
+}
 
-        .game-modal {
-            display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-            /* backdrop-filter: blur() İPTAL EDİLDİ - FPS Düşmanı */
-            background: #020202; /* Neredeyse tam siyah, GPU'yu hiç yormaz */
-            z-index: 2000; justify-content: center; align-items: center; flex-direction: column;
-        }
+/* --- GAME MODAL (ZERO-BLUR HIGH-FPS SIGNATURE) --- */
+.game-modal{
+  display:none;position:fixed;inset:0;z-index:500;
+  background:#0a090c;
+  flex-direction:column;align-items:center;justify-content:center;padding:14px;
+}
+.game-modal.open{display:flex}
+@keyframes modalPop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+.modal-shell{
+  width:min(96vw,1600px);max-height:95vh;
+  display:flex;flex-direction:column;
+  background:var(--side);border:1px solid var(--line);border-top:2px solid var(--accent);
+  border-radius:10px;overflow:hidden;box-shadow:0 24px 80px #000b;
+  animation:modalPop .18s ease forwards;
+}
+.modal-header{
+  height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:0 14px;background:var(--side);border-bottom:1px solid var(--line);flex-shrink:0;
+}
+.modal-title{
+  display:flex;align-items:center;gap:9px;margin:0;
+  font-size:13px;font-weight:700;letter-spacing:.8px;color:var(--text);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.modal-controls{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.modal-btn{
+  font-size:11px;font-weight:600;padding:6px 10px;border-radius:6px;
+  background:var(--panel);border-color:var(--line);color:var(--soft);
+}
+.modal-btn:hover{background:var(--raised);color:var(--text)}
+.modal-btn.close{
+  color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,transparent);
+  border-color:color-mix(in srgb,var(--danger) 35%,transparent);
+}
+.modal-btn.close:hover{background:var(--danger);color:#14131a}
 
-        /* Yeni Eklenen: Modal içeriğini ortalamak ve boyutlandırmak için Wrapper */
-        .modal-wrapper {
-            width: 95vw; /* Ekranın %95'ini kaplar */
-            max-width: 1600px; /* Maksimum genişlik devasa boyuta çıkarıldı */
-            max-height: 95vh;
-            display: flex; flex-direction: column; align-items: center;
-            animation: modalOpen 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; /* Açılış animasyonu */
-        }
+.iframe-container{
+  width:100%;aspect-ratio:16/9;max-height:calc(95vh - 50px);
+  background:#000;position:relative;
+}
+.iframe-container iframe{width:100%;height:100%;border:0;display:block;background:#000}
 
-        .modal-header {
-            width: 100%; display: flex; justify-content: space-between; align-items: center;
-            padding: 1rem 1.5rem; background: var(--bg-panel); border: 1px solid var(--rev-red);
-            border-bottom: none; box-sizing: border-box; border-top-left-radius: 4px; border-top-right-radius: 4px;
-        }
-
-        .modal-title { font-size: 1.2rem; font-weight: bold; color: var(--rev-red); margin: 0; letter-spacing: 2px; display: flex; align-items: center; gap: 10px; }
-        .modal-title::before { content: "●"; animation: blink 1s infinite; }
-        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
-
-        .modal-controls { display: flex; gap: 1rem; }
-        .modal-btn {
-            background: transparent; color: var(--text-dim); border: 1px solid var(--border-focus);
-            padding: 0.4rem 1rem; cursor: pointer; font-family: 'Consolas', monospace; font-weight: bold;
-            transition: all 0.3s; text-transform: uppercase;
-        }
-        .modal-btn:hover { color: #fff; border-color: var(--rev-red); background: rgba(217,0,0,0.2); }
-        .modal-btn.close { color: var(--rev-red); border-color: var(--rev-red); }
-        .modal-btn.close:hover { background: var(--rev-red); color: #fff; box-shadow: 0 0 15px rgba(217,0,0,0.5); }
-
-        .iframe-container {
-            width: 100%;
-            aspect-ratio: 16 / 9; 
-            max-height: calc(95vh - 65px); 
-            border: 1px solid var(--rev-red); 
-            /* Devasa box-shadow küçültüldü, render yükü alındı */
-            box-shadow: 0 0 15px rgba(217,0,0,0.4); 
-            background: #000; position: relative; box-sizing: border-box;
-        }
-
-        .iframe-container iframe { width: 100%; height: 100%; border: none; display: block; }
-
-        /* --- DEV PANEL & İLETİŞİM --- */
-        .dev-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; background: var(--bg-panel); border: 1px solid var(--border-subtle); padding: 4rem; position: relative; }
-        .dev-panel::before, .dev-panel::after { content: ""; position: absolute; width: 20px; height: 20px; border: 2px solid var(--rev-red); }
-        .dev-panel::before { top: -1px; left: -1px; border-right: none; border-bottom: none; }
-        .dev-panel::after { bottom: -1px; right: -1px; border-left: none; border-top: none; }
-        .terminal-text { color: var(--text-dim); font-family: 'Segoe UI', sans-serif; line-height: 1.8; font-size: 1.1rem; }
-        .terminal-text h3 { color: var(--text-main); font-family: 'Consolas', monospace; font-size: 1.6rem; margin-top: 0; border-bottom: 1px dashed var(--border-focus); padding-bottom: 0.5rem; display: inline-block; }
-        .sys-stats { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr; gap: 1rem; }
-        .sys-stats li { background: #111; padding: 1rem 1.5rem; border-left: 3px solid var(--rev-red); display: flex; justify-content: space-between; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; }
-        .sys-stats li span.val { color: var(--text-main); font-weight: bold; }
-        .contact-panel { text-align: center; background: linear-gradient(180deg, var(--bg-panel) 0%, #000 100%); border: 1px solid var(--border-subtle); padding: 4rem 2rem; margin-top: 2rem; }
-        .contact-links { display: flex; justify-content: center; gap: 2rem; margin-top: 2rem; flex-wrap: wrap; }
-        .contact-link { color: var(--text-main); text-decoration: none; font-size: 1.1rem; font-weight: bold; text-transform: uppercase; letter-spacing: 2px; border-bottom: 2px solid transparent; padding-bottom: 5px; transition: all 0.3s; }
-        .contact-link:hover { color: var(--rev-red); border-bottom: 2px solid var(--rev-red); text-shadow: 0 0 10px rgba(217,0,0,0.4); }
-        footer { text-align: center; padding: 2rem; color: var(--border-focus); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 2px; border-top: 1px solid #111; }
-
-        @media (max-width: 900px) { .dev-panel { grid-template-columns: 1fr; padding: 2rem; } .nav-links { display: none; } }
-    </style>
+/* --- RESPONSIVE --- */
+@media(max-width:960px){
+  .hero-inner,.dev-panel{grid-template-columns:1fr}
+  .edition{display:none}
+}
+@media(max-width:680px){
+  .topbar{padding:0 14px;gap:10px}
+  .nav-links{display:none}
+  .hero{padding:64px 16px 52px}
+  .section{padding:44px 16px}
+  .modal-btn span{display:none}
+  footer{padding:18px 16px}
+}
+</style>
 </head>
 <body>
 
-    <div class="scanlines"></div>
+<header class="topbar">
+  <a href="#" class="brand">
+    <div class="mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3l3-7 5 14 3-7h4"/></svg>
+    </div>
+    Revere<span>Games</span>
+  </a>
+  <div class="edition">SIGNATURE / STUDIO PORTAL</div>
+  <div class="spacer"></div>
+  <nav class="nav-links">
+    <a href="#katalog">Projeler</a>
+    <a href="#sistem">Geliştirici</a>
+    <a href="#iletisim">Erişim</a>
+  </nav>
+  <button class="top-nigsi-btn" onclick="openGame('NIGSI.html','NIGSI 2',true)">
+    <i class="dot"></i>
+    <span>NIGSI 2</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:13px;height:13px"><path d="M7 17 17 7M9 7h8v8"/></svg>
+  </button>
+</header>
 
-    <nav>
-        <a href="#" class="nav-brand">Revere<span>Games</span></a>
-        <div class="nav-links">
-            <a href="#katalog">// Projeler</a>
-            <a href="#sistem">// Geliştirici_Profili</a>
-            <a href="#iletisim">// Bağlantı_Kur</a>
-        </div>
-    </nav>
-
-    <header class="hero">
-        <div class="bg-glow"></div>
-        <h1 class="glitch-title">Revere<span>Games</span></h1>
-        <p class="hero-subtitle">
-            Bağımsız oyunların, evrimsel simülasyonların ve sistemlerin sınırlarını zorlayan mekaniklerin inşa edildiği geliştirici arayüzü. 
-        </p>
-        <a href="#katalog" class="action-btn">Sisteme Giriş Yap</a>
-    </header>
-
-    <section id="katalog" class="section-container">
-        <div class="section-header">
-            <h2>Oyun_Veritabanı</h2>
-            <div class="header-line"></div>
-        </div>
-
-        <div class="grid-layout">
-            
-            <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/aegisvis.png');">
-                    AEGIS_RENDER
-                    <span class="status-badge">Web / Kapsamlı Proje</span>
-                </div>
-                <div class="project-content">
-                   <h3>AEGIS</h3>
-                    <div class="tech-stack"><span>HTML5</span><span>Oyun Motoru</span></div>
-                    <p>Tam sürüm olarak geliştirilmiş, kompleks mekaniklere ve geniş sistemlere sahip ana proje.</p>
-                    <button class="play-link" onclick="openGame('AEGIS FULL GAME/AEGIS 1.5V+DLC/aegis.html', 'AEGIS_SİSTEMİ')">Oyna</button>
-                </div>
-            </div>
-
-            <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/epoxyvis.png');">
-                    <span class="status-badge">Web / Psiko-Gerilim</span>
-                </div>
-                <div class="project-content">
-                    <h3>EPOXY</h3>
-                    <div class="tech-stack"><span>HTML</span><span>JavaScript</span><span>CSS</span></div>
-                    <p>Oyuncunun psikolojik sınırlarını test eden, derin atmosferik gerilim deneyimi.</p>
-                    <button class="play-link" onclick="openGame('EPOXY.html', 'EPOXY_DENEYİ')">Oyna</button>
-                </div>
-            </div>
-
-            <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/epoxy2vis.png');">
-                    <span class="status-badge">Web / Psiko-Gerilim</span>
-                </div>
-                <div class="project-content">
-                    <h3>EPOXY 2</h3>
-                    <div class="tech-stack"><span>HTML</span><span>JavaScript</span><span>CSS</span></div>
-                    <p>Oyuncunun psikolojik sınırlarını test eden, derin atmosferik gerilim deneyiminin devamı.[YENİ]</p>
-                    <button class="play-link" onclick="openGame('EPOXY2.html', 'EPOXY_2')">Oyna</button>
-                </div>
-            </div>
-            
-            <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/hegemonyvis.png');">
-                    <span class="status-badge">Web / Strateji</span>
-                </div>
-                <div class="project-content">
-                    <h3>HEGEMONY</h3>
-                    <div class="tech-stack"><span>HTML</span><span>JS Algoritması</span></div>
-                    <p>Kaynak yönetiminin ve stratejik hamlelerin ön planda olduğu güç ve kontrol mücadelesi.</p>
-                    <button class="play-link" onclick="openGame('HEGEMONY.html', 'HEGEMONY_PROTOKOLÜ')">Oyna</button>
-                </div>
-            </div>
-
-            <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/mutlakhiclikvis.png');">
-                    <span class="status-badge">Web / Deneysel</span>
-                </div>
-                <div class="project-content">
-                    <h3>Mutlak Hiçlik</h3>
-                    <div class="tech-stack"><span>HTML</span><span>Atmosferik</span></div>
-                    <p>Boşluğun, bilinmezliğin ve hiçliğin konseptleriyle harmanlanmış deneysel bir proje.</p>
-                    <button class="play-link" onclick="openGame('MutlakHiçlik.html', 'MUTLAK_HİÇLİK_BOŞLUĞU')">Oyna</button>
-                </div>
-            </div>
-
-            <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/simboyvis.png');">
-                    <span class="status-badge">Web / Simülasyon</span>
-                </div>
-                <div class="project-content">
-                    <h3>Symbot</h3>
-                    <div class="tech-stack"><span>HTML5</span><span>Simülasyon</span></div>
-                    <p>Evrim ve gelişime dayalı hayatta kalma simülasyonu.</p>
-                    <button class="play-link" onclick="openGame('Symbot.html', 'SYMBOT_SİMÜLASYONU')">Oyna</button>
-                </div>
-            </div>
-
-            <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/dotgevis.png');">
-                    <span class="status-badge">Web / Arcade</span>
-                </div>
-                <div class="project-content">
-                    <h3>DOTGE</h3>
-                    <div class="tech-stack"><span>HTML5</span><span></span></div>
-                    <p>Reflekslere dayalı arcade oyun.</p>
-                    <button class="play-link" onclick="openGame('dotge.html', 'DOTGE')">Oyna</button>
-                </div>
-            </div>
-
-            <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/wtfcvis.png');">
-                    <span class="status-badge">Web / Dinamik</span>
-                </div>
-                <div class="project-content">
-                    <h3>WTFC</h3>
-                    <div class="tech-stack"><span>HTML</span><span>JavaScript</span></div>
-                    <p>Öngörülemeyen mekanikleriyle oyuncuyu sürekli şaşırtan, yüksek tempolu bir deneyim.</p>
-                    <button class="play-link" onclick="openGame('WTFC.html', 'WTFC_MOTORU')">Oyna</button>
-                </div>
-            </div>
-
-            <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/17sn.png');">
-                    <span class="status-badge">Web / Aksiyon</span>
-                </div>
-                <div class="project-content">
-                    <h3>17 Saniye</h3>
-                    <div class="tech-stack"><span>HTML</span><span>Mekanik Dizayn</span></div>
-                    <p>Hızlı tepki süresi gerektiren, adrenalin dolu sadece 17 saniyelik bir meydan okuma.</p>
-                    <button class="play-link" onclick="openGame('17sn.html', '17_SANİYE_SAYACI')">Oyna</button>
-                </div>
-            </div>
-
-            <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/driftingitvis.png');">
-                    <span class="status-badge">Web / Araba</span>
-                </div>
-                <div class="project-content">
-                    <h3>DRIFTING IT!</h3>
-                    <div class="tech-stack"><span>HTML</span><span>Mekanik Dizayn</span></div>
-                    <p>Hızlı tepki süresi gerektiren, adrenalin dolu drift heyecanı!</p>
-                    <button class="play-link" onclick="openGame('driftingit.html', 'Drifting_it')">Oyna</button>
-                </div>
-            </div>
-
-            <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/degmecanavis.png');">
-                    <span class="status-badge">Web / Aksiyon</span>
-                </div>
-                <div class="project-content">
-                    <h3>DEGMECANA</h3>
-                    <div class="tech-stack"><span>HTML</span><span>Mekanik Dizayn</span></div>
-                    <p>Hızlı tepki süresi gerektiren, adrenalin dolu devrilmeme macerası!</p>
-                    <button class="play-link" onclick="openGame('degmecana.html', 'degmecana')">Oyna</button>
-                </div>
-            </div>
-
-            <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/splitfocusvis.png');">
-                    <span class="status-badge">Web / Deneysel</span>
-                </div>
-                <div class="project-content">
-                    <h3>SPLIT FOCUS</h3>
-                    <div class="tech-stack"><span>HTML</span><span>Mekanik Dizayn</span></div>
-                    <p>Hızlı tepki süresi gerektiren deneysel bir oyun.</p>
-                    <button class="play-link" onclick="openGame('splitfocus.html', 'splitfocus')">Oyna</button>
-                </div>
-            </div>
-
-            <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/versuvis.png');">
-                    <span class="status-badge">Web / Idle</span>
-                </div>
-                <div class="project-content">
-                    <h3>Versu</h3>
-                    <div class="tech-stack"><span>HTML</span><span>Mekanik Dizayn</span></div>
-                    <p>Üretim odaklı idle oyunu.</p>
-                    <button class="play-link" onclick="openGame('Versu.html', 'versu')">Oyna</button>
-                </div>
-            </div>
-
-            <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/hecyvis.png');">
-                    <span class="status-badge">Web / Eğitici</span>
-                </div>
-                <div class="project-content">
-                    <h3>HECY</h3>
-                    <div class="tech-stack"><span>HTML</span><span>Korku</span></div>
-                    <p>Çocuklara yönelik heceleme oyunu.</p>
-                    <button class="play-link" onclick="openGame('Hecy0.html', 'Hecy')">Oyna</button>
-                </div>
-            </div>
-            
-            <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/coadvis.png');">
-                    <span class="status-badge">Web / AI</span>
-                </div>
-                <div class="project-content">
-                    <h3>COAD</h3>
-                    <div class="tech-stack"><span>HTML</span><span>JavaScript</span><span>CSS</span></div>
-                    <p>AI ARENA</p>
-                    <button class="play-link" onclick="openGame('coad.html', 'coad')">Oyna</button>
-                </div>
-            </div>
-
-            <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/pathvis.png');">
-                    <span class="status-badge">Web / Uzay</span>
-                </div>
-                <div class="project-content">
-                    <h3>PATHMOSFLEXION</h3>
-                    <div class="tech-stack"><span>HTML</span><span>JavaScript</span><span>CSS</span></div>
-                    <p>Gezegenlerin Yörüngelerini kullanarak hedefe var!</p>
-                    <button class="play-link" onclick="openGame('path.html', 'path')">Oyna</button>
-                </div>
-            </div>
-
-            <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/letuggsvis.png');">
-                    <span class="status-badge">Web / Online</span>
-                </div>
-                <div class="project-content">
-                    <h3>LETUGGS</h3>
-                    <div class="tech-stack"><span>HTML</span><span>JavaScript</span><span>CSS</span></div>
-                    <p>Çevrimiçi oyun denemesi</p>
-                    <button class="play-link" onclick="openGame('LETUGGS.html', 'LETUGGS')">Oyna</button>
-                </div>
-            </div>
-
-             <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/wgbvis.png');">
-                    <span class="status-badge">Web / Idle</span>
-                </div>
-                <div class="project-content">
-                    <h3>WE GONNA BYTE</h3>
-                    <div class="tech-stack"><span>HTML</span><span></span><span>CSS</span></div>
-                    <p>Kapsamlı minigameler içeren bir idle oyunu.</p>
-                    <button class="play-link" onclick="openGame('wgb.html', 'wgb')">Oyna</button>
-                </div>
-            </div>
-
-            <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/poeyvis.png');">
-                    <span class="status-badge">Web / Korku</span>
-                </div>
-                <div class="project-content">
-                    <h3>Night In The Forest</h3>
-                    <div class="tech-stack"><span>HTML5</span><span>JS</span></div>
-                    <p>Ormanda geçen 3D korku oyunu</p>
-                    <button class="play-link" onclick="openGame('proceit/Poejct.html', 'Nif')">Oyna</button>
-                </div>
-            </div>
-
-            <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/CDvis.png');">
-                    <span class="status-badge">Web / Online</span>
-                </div>
-                <div class="project-content">
-                    <h3>Core Defenders</h3>
-                    <div class="tech-stack"><span>HTML5</span><span>JS</span></div>
-                    <p>Çekirdekler Koru!</p>
-                    <button class="play-link" onclick="openGame('CoreDefender.html', 'CD')">Baslat</button>
-                </div>
-            </div>
-            
-            <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/NIGSI2.png');">
-                    <span class="status-badge">Web / Sohbet</span>
-                </div>
-                <div class="project-content">
-                    <h3>NIGSI2</h3>
-                    <div class="tech-stack"><span>HTML5</span><span>JS</span></div>
-                    <p>sesli konuşma,sohbet</p>
-                    <button class="play-link" onclick="openGame('NIGSI.html', 'NIGSI 2', true)">Başlat</button>
-                </div>
-            </div>
-
-            <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/signalinvis.png');">
-                    <span class="status-badge">Web / Online</span>
-                </div>
-                <div class="project-content">
-                    <h3>Signal Lost</h3>
-                    <div class="tech-stack"><span>HTML5</span><span>JS</span></div>
-                    <p>Online korku oyunu</p>
-                    <button class="play-link" onclick="openGame('signalin.html', 'Signal')">Oyna</button>
-                </div>
-            </div>
-
-            <div class="project-card">
-                <div class="project-visual" style="background-image: url('vis/degmecana2vis.png');">
-                    <span class="status-badge">Web / Online</span>
-                </div>
-                <div class="project-content">
-                    <h3>Degmecana 2</h3>
-                    <div class="tech-stack"><span>HTML5</span><span>JS</span></div>
-                    <p>Degmecananın devam oyunu!</p>
-                    <button class="play-link" onclick="openGame('degmecana2.html', 'degmecana2')">Oyna</button>
-                </div>
-            </div>
-            
-
-        </div>
-    </section>
-
-    <section id="sistem" class="section-container">
-        <div class="section-header">
-            <h2>Geliştirici_Profili</h2>
-            <div class="header-line"></div>
-        </div>
-        <div class="dev-panel">
-            <div class="terminal-text">
-                <h3>Emirhan Bayrak</h3>
-                <p>Oyun geliştirme süreci sadece kod yazmaktan ibaret değildir; mekanikleri, tasarımları ve atmosferi sıfırdan inşa etme sanatıdır. Web tabanlı deneyimlerden komut satırı oyunlarına ve 3D modellere kadar geniş bir yelpazede projeler üretiyorum.</p>
-                <p>Bir fikrin konsept aşamasından, Blender'da modellenmesine, sistem algoritmalarının yazılmasına ve yayınlanmasına kadar tüm geliştirme döngüsüne hakimiyet kurmayı amaçlıyorum.</p>
-            </div>
-            <ul class="sys-stats">
-                <li><span>Unvan:</span> <span class="val">Bağımsız Oyun Geliştiricisi</span></li>
-                <li><span>Eğitim:</span> <span class="val">Bilgisayar Programcılığı</span></li>
-                <li><span>Uzmanlık Alanı:</span> <span class="val">Mekanik & Sistem Tasarımı</span></li>
-            </ul>
-        </div>
-    </section>
-
-    <section id="iletisim" class="section-container" style="padding-top: 2rem;">
-        <div class="contact-panel">
-            <h2 style="margin: 0; font-size: 2rem; text-transform: uppercase; letter-spacing: 2px;">Sisteme_Erişim_Talebi</h2>
-            <p style="color: var(--text-dim); margin-top: 1rem; font-family: 'Segoe UI', sans-serif;">Projeler hakkında detaylı bilgi almak şimdilik mümkün değil.</p>
-          
-        </div>
-    </section>
-
-    <footer>
-        [ REVEREGAMES ] V1.1 // DEVELOPED BY EMIRHAN BAYRAK // ALL SYSTEMS NOMINAL
-    </footer>
-
-    <div id="gameModal" class="game-modal">
-        <div class="modal-wrapper">
-            <div class="modal-header">
-                <h3 id="modalTitle" class="modal-title">SİSTEM_YÜKLENİYOR...</h3>
-                <div class="modal-controls">
-                    <button class="modal-btn" onclick="toggleFullscreen()">[ Tam Ekran ]</button>
-                    <button class="modal-btn close" onclick="closeGame()">[ X Kapat ]</button>
-                </div>
-            </div>
-            <div class="iframe-container" id="iframeContainer">
-                <iframe id="gameIframe" src=""></iframe>
-            </div>
-        </div>
+<section class="hero">
+  <div class="hero-inner">
+    <div>
+      <div class="hero-kicker">
+        <span class="tag accent mono">REVERE INTERACTIVE · V2.0</span>
+        <span class="tag good"><i class="dot"></i> Tüm sistemler aktif</span>
+      </div>
+      <h1>Revere<span>Games</span></h1>
+      <p class="hero-sub">
+        Bağımsız web oyunlarının, evrimsel simülasyonların, gerçek zamanlı P2P araçların ve sınır zorlayan mekaniklerin inşa edildiği geliştirici çalışma alanı.
+      </p>
+      <div class="hero-actions">
+        <a href="#katalog" class="btn-primary" style="display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:8px;font-weight:700">
+          <span>Kataloğu İncele</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m-6-6 6 6 6-6"/></svg>
+        </a>
+        <button class="btn-secondary" style="padding:11px 16px" onclick="openGame('NIGSI.html','NIGSI 2',true)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg>
+          <span>NIGSI 2'yi Başlat</span>
+        </button>
+      </div>
     </div>
 
-    <script>
-        const modal = document.getElementById('gameModal');
-        const titleElement = document.getElementById('modalTitle');
-        const iframeContainer = document.getElementById('iframeContainer');
+    <aside class="hero-console">
+      <div class="console-head">
+        <span>Stüdyo Özeti</span>
+        <span class="mono" style="color:var(--accent)">SIGNATURE</span>
+      </div>
+      <div class="console-metrics">
+        <div class="metric">
+          <small>Toplam Proje</small>
+          <strong class="accent mono" id="stat-total">23</strong>
+        </div>
+        <div class="metric">
+          <small>Çevrimiçi / P2P</small>
+          <strong class="good mono" id="stat-online">5</strong>
+        </div>
+        <div class="metric">
+          <small>Çalışma Ortamı</small>
+          <strong class="mono" style="font-size:15px">HTML5 / JS</strong>
+        </div>
+        <div class="metric">
+          <small>Kurulum</small>
+          <strong class="mono" style="font-size:15px">Anında Web</strong>
+        </div>
+      </div>
+      <div class="console-spot">
+        <i class="dot"></i>
+        <div>
+          <b>NIGSI 2 — Signature Audio Console</b>
+          <span>Yeni sekmede tam ekran · Pro Noise Gate & DSP</span>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
 
-        
-        function openGame(url, title, openInNewTab = false) {
-    if (openInNewTab) {
-        window.open(url, '_blank', 'noopener');
-        return;
-    }
+<main>
+  <section id="katalog" class="section">
+    <div class="section-head">
+      <div>
+        <h2>Oyun ve Uygulama Kataloğu</h2>
+        <p>Oyunlar yüksek FPS'li pencerede, NIGSI 2 doğrudan tam sekmede açılır.</p>
+      </div>
+      <span class="tag mono" id="catalog-count">23 / 23 proje</span>
+    </div>
 
-    titleElement.innerText = "YÜRÜTÜLÜYOR: " + title;
-            
-            iframeContainer.innerHTML = ''; 
-            
-            const newIframe = document.createElement('iframe');
-            newIframe.id = 'gameIframe';
-            newIframe.src = url;
-            
-            // OYUN İÇİN MAKSİMUM İZİNLER
-            // allow-pointer-lock: Oyunlarda mouse'un dışarı kaçmasını engeller (FPS oyunları için şart)
-            newIframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-pointer-lock allow-forms');
-            newIframe.setAttribute('allow', 'autoplay; fullscreen; pointer-lock');
-            newIframe.allowFullscreen = true;
-            newIframe.style.backgroundColor = "#000"; // Arkaplan transparanlık hesaplamasını iptal eder
-            
-            iframeContainer.appendChild(newIframe);
-            
-            newIframe.onload = () => {
-                newIframe.focus();
-            };
+    <div class="toolbar">
+      <div class="filters" id="filter-bar">
+        <button class="filter-btn active" data-cat="all">Tümü</button>
+        <button class="filter-btn" data-cat="online">Online & Sohbet</button>
+        <button class="filter-btn" data-cat="horror">Korku & Gerilim</button>
+        <button class="filter-btn" data-cat="action">Aksiyon & Arcade</button>
+        <button class="filter-btn" data-cat="strategy">Strateji, Sim & Idle</button>
+        <button class="filter-btn" data-cat="experimental">Deneysel & Diğer</button>
+      </div>
 
-            modal.style.display = 'flex';
-            document.body.style.overflow = 'hidden'; 
-        }
+      <label class="search-wrap" aria-label="Proje ara">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search-input" type="search" placeholder="Proje veya tür ara..." autocomplete="off">
+      </label>
+    </div>
 
-        // Oyunu Kapat (Sistemi Temizle)
-        function closeGame() {
-            modal.style.display = 'none';
-            document.body.style.overflow = 'auto'; 
-            
-            // Kapatıldığında iframe'i html içinden tamamen yok et (RAM/VRAM anında boşalır)
-            iframeContainer.innerHTML = ''; 
-            
-            if (document.fullscreenElement) {
-                document.exitFullscreen();
-            }
-        }
+    <div class="grid" id="project-grid"></div>
+    <div class="empty-state" id="empty-state">Aramana uygun proje bulunamadı.</div>
+  </section>
 
-        // Tam Ekran Kontrolü
-        function toggleFullscreen() {
-            if (!document.fullscreenElement) {
-                if (iframeContainer.requestFullscreen) {
-                    iframeContainer.requestFullscreen();
-                } else if (iframeContainer.webkitRequestFullscreen) { 
-                    iframeContainer.webkitRequestFullscreen();
-                } else if (iframeContainer.msRequestFullscreen) { 
-                    iframeContainer.msRequestFullscreen();
-                }
-            } else {
-                if (document.exitFullscreen) {
-                    document.exitFullscreen();
-                }
-            }
-        }
-    </script>
+  <section id="sistem" class="section" style="padding-top:16px">
+    <div class="section-head">
+      <div>
+        <h2>Geliştirici Profili</h2>
+        <p>Konseptten algoritmaya, 3D modellemeden web dağıtımına uçtan uca üretim.</p>
+      </div>
+    </div>
 
+    <div class="dev-panel">
+      <div class="dev-bio">
+        <h3>Emirhan Bayrak</h3>
+        <p>Oyun geliştirme süreci sadece kod yazmaktan ibaret değildir; mekanikleri, tasarımları ve atmosferi sıfırdan inşa etme sanatıdır. Web tabanlı deneyimlerden komut satırı oyunlarına ve 3D modellere kadar geniş bir yelpazede projeler üretiyorum.</p>
+        <p>Bir fikrin konsept aşamasından, Blender'da modellenmesine, sistem algoritmalarının yazılmasına ve yayınlanmasına kadar tüm geliştirme döngüsüne hakimiyet kurmayı amaçlıyorum.</p>
+      </div>
+      <div class="sys-stats">
+        <div class="stat-row"><span>Unvan</span><strong>Bağımsız Oyun Geliştiricisi</strong></div>
+        <div class="stat-row"><span>Eğitim</span><strong>Bilgisayar Programcılığı</strong></div>
+        <div class="stat-row"><span>Uzmanlık Alanı</span><strong>Mekanik & Sistem Tasarımı</strong></div>
+        <div class="stat-row"><span>Marka</span><strong class="mono" style="color:var(--accent)">RevereGames</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="iletisim" class="section" style="padding-top:16px">
+    <div class="contact-panel">
+      <div>
+        <h3>Sisteme Erişim Talebi</h3>
+        <p>Projeler hakkında detaylı bilgi almak şimdilik mümkün değil.</p>
+      </div>
+      <span class="tag mono"><i class="dot accent"></i> DURUM: KAPALI</span>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span class="mono">REVEREGAMES · V2.0 SIGNATURE</span>
+  <span>DEVELOPED BY EMIRHAN BAYRAK</span>
+</footer>
+
+<!-- HIGH-FPS SIGNATURE GAME MODAL -->
+<div id="gameModal" class="game-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-shell">
+    <div class="modal-header">
+      <h3 id="modalTitle" class="modal-title"><i class="dot"></i><span>Yükleniyor...</span></h3>
+      <div class="modal-controls">
+        <button class="modal-btn" id="modal-newtab-btn" onclick="popOutCurrentGame()" title="Yeni sekmede aç">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>
+          <span>Yeni Sekme</span>
+        </button>
+        <button class="modal-btn" onclick="toggleFullscreen()" title="Tam ekran">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+          <span>Tam Ekran</span>
+        </button>
+        <button class="modal-btn close" onclick="closeGame()" title="Kapat (ESC)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          <span>Kapat</span>
+        </button>
+      </div>
+    </div>
+    <div class="iframe-container" id="iframeContainer"></div>
+  </div>
+</div>
+
+<script>
+const PROJECTS = [
+  {
+    name: 'NIGSI 2',
+    badge: 'Web / Sesli Sohbet',
+    category: 'online',
+    img: 'vis/NIGSI2.png',
+    tech: ['WebRTC P2P', 'Pro Noise Gate', 'DSP'],
+    desc: 'Şifreli P2P sesli görüşme, canlı ses efektleri stüdyosu, ekran yayını ve dosya aktarımı.',
+    url: 'NIGSI.html',
+    modalTitle: 'NIGSI 2',
+    btnText: 'Yeni Sekmede Başlat',
+    newTab: true,
+    featured: true
+  },
+  {
+    name: 'AEGIS',
+    badge: 'Web / Kapsamlı Proje',
+    category: 'strategy',
+    img: 'vis/aegisvis.png',
+    tech: ['HTML5', 'Oyun Motoru'],
+    desc: 'Tam sürüm olarak geliştirilmiş, kompleks mekaniklere ve geniş sistemlere sahip ana proje.',
+    url: 'AEGIS FULL GAME/AEGIS 1.5V+DLC/aegis.html',
+    modalTitle: 'AEGIS_SİSTEMİ',
+    btnText: 'Oyna'
+  },
+  {
+    name: 'EPOXY',
+    badge: 'Web / Psiko-Gerilim',
+    category: 'horror',
+    img: 'vis/epoxyvis.png',
+    tech: ['HTML', 'JavaScript', 'CSS'],
+    desc: 'Oyuncunun psikolojik sınırlarını test eden, derin atmosferik gerilim deneyimi.',
+    url: 'EPOXY.html',
+    modalTitle: 'EPOXY_DENEYİ',
+    btnText: 'Oyna'
+  },
+  {
+    name: 'EPOXY 2',
+    badge: 'Web / Psiko-Gerilim',
+    category: 'horror',
+    img: 'vis/epoxy2vis.png',
+    tech: ['HTML', 'JavaScript', 'CSS'],
+    desc: 'Oyuncunun psikolojik sınırlarını test eden, derin atmosferik gerilim deneyiminin devamı.',
+    url: 'EPOXY2.html',
+    modalTitle: 'EPOXY_2',
+    btnText: 'Oyna'
+  },
+  {
+    name: 'HEGEMONY',
+    badge: 'Web / Strateji',
+    category: 'strategy',
+    img: 'vis/hegemonyvis.png',
+    tech: ['HTML', 'JS Algoritması'],
+    desc: 'Kaynak yönetiminin ve stratejik hamlelerin ön planda olduğu güç ve kontrol mücadelesi.',
+    url: 'HEGEMONY.html',
+    modalTitle: 'HEGEMONY_PROTOKOLÜ',
+    btnText: 'Oyna'
+  },
+  {
+    name: 'Mutlak Hiçlik',
+    badge: 'Web / Deneysel',
+    category: 'experimental',
+    img: 'vis/mutlakhiclikvis.png',
+    tech: ['HTML', 'Atmosferik'],
+    desc: 'Boşluğun, bilinmezliğin ve hiçliğin konseptleriyle harmanlanmış deneysel bir proje.',
+    url: 'MutlakHiçlik.html',
+    modalTitle: 'MUTLAK_HİÇLİK_BOŞLUĞU',
+    btnText: 'Oyna'
+  },
+  {
+    name: 'Symbot',
+    badge: 'Web / Simülasyon',
+    category: 'strategy',
+    img: 'vis/simboyvis.png',
+    tech: ['HTML5', 'Simülasyon'],
+    desc: 'Evrim ve gelişime dayalı hayatta kalma simülasyonu.',
+    url: 'Symbot.html',
+    modalTitle: 'SYMBOT_SİMÜLASYONU',
+    btnText: 'Oyna'
+  },
+  {
+    name: 'DOTGE',
+    badge: 'Web / Arcade',
+    category: 'action',
+    img: 'vis/dotgevis.png',
+    tech: ['HTML5', 'Arcade'],
+    desc: 'Reflekslere dayalı arcade oyun.',
+    url: 'dotge.html',
+    modalTitle: 'DOTGE',
+    btnText: 'Oyna'
+  },
+  {
+    name: 'WTFC',
+    badge: 'Web / Dinamik',
+    category: 'strategy',
+    img: 'vis/wtfcvis.png',
+    tech: ['HTML', 'JavaScript'],
+    desc: 'Öngörülemeyen mekanikleriyle oyuncuyu sürekli şaşırtan, yüksek tempolu bir deneyim.',
+    url: 'WTFC.html',
+    modalTitle: 'WTFC_MOTORU',
+    btnText: 'Oyna'
+  },
+  {
+    name: '17 Saniye',
+    badge: 'Web / Aksiyon',
+    category: 'action',
+    img: 'vis/17sn.png',
+    tech: ['HTML', 'Mekanik Dizayn'],
+    desc: 'Hızlı tepki süresi gerektiren, adrenalin dolu sadece 17 saniyelik bir meydan okuma.',
+    url: '17sn.html',
+    modalTitle: '17_SANİYE_SAYACI',
+    btnText: 'Oyna'
+  },
+  {
+    name: 'DRIFTING IT!',
+    badge: 'Web / Araba',
+    category: 'action',
+    img: 'vis/driftingitvis.png',
+    tech: ['HTML', 'Mekanik Dizayn'],
+    desc: 'Hızlı tepki süresi gerektiren, adrenalin dolu drift heyecanı!',
+    url: 'driftingit.html',
+    modalTitle: 'Drifting_it',
+    btnText: 'Oyna'
+  },
+  {
+    name: 'DEGMECANA',
+    badge: 'Web / Aksiyon',
+    category: 'action',
+    img: 'vis/degmecanavis.png',
+    tech: ['HTML', 'Mekanik Dizayn'],
+    desc: 'Hızlı tepki süresi gerektiren, adrenalin dolu devrilmeme macerası!',
+    url: 'degmecana.html',
+    modalTitle: 'degmecana',
+    btnText: 'Oyna'
+  },
+  {
+    name: 'Degmecana 2',
+    badge: 'Web / Online',
+    category: 'online',
+    img: 'vis/degmecana2vis.png',
+    tech: ['HTML5', 'JS', 'Online'],
+    desc: 'Degmecana\'nın çevrimiçi devam oyunu!',
+    url: 'degmecana2.html',
+    modalTitle: 'degmecana2',
+    btnText: 'Oyna'
+  },
+  {
+    name: 'SPLIT FOCUS',
+    badge: 'Web / Deneysel',
+    category: 'experimental',
+    img: 'vis/splitfocusvis.png',
+    tech: ['HTML', 'Mekanik Dizayn'],
+    desc: 'Hızlı tepki süresi gerektiren deneysel bir oyun.',
+    url: 'splitfocus.html',
+    modalTitle: 'splitfocus',
+    btnText: 'Oyna'
+  },
+  {
+    name: 'Versu',
+    badge: 'Web / Idle',
+    category: 'strategy',
+    img: 'vis/versuvis.png',
+    tech: ['HTML', 'Mekanik Dizayn'],
+    desc: 'Üretim odaklı idle oyunu.',
+    url: 'Versu.html',
+    modalTitle: 'versu',
+    btnText: 'Oyna'
+  },
+  {
+    name: 'HECY',
+    badge: 'Web / Eğitici',
+    category: 'experimental',
+    img: 'vis/hecyvis.png',
+    tech: ['HTML', 'Eğitici'],
+    desc: 'Çocuklara yönelik heceleme oyunu.',
+    url: 'Hecy0.html',
+    modalTitle: 'Hecy',
+    btnText: 'Oyna'
+  },
+  {
+    name: 'COAD',
+    badge: 'Web / AI',
+    category: 'experimental',
+    img: 'vis/coadvis.png',
+    tech: ['HTML', 'JavaScript', 'CSS'],
+    desc: 'Yapay zeka tabanlı arena deneyimi.',
+    url: 'coad.html',
+    modalTitle: 'coad',
+    btnText: 'Oyna'
+  },
+  {
+    name: 'PATHMOSFLEXION',
+    badge: 'Web / Uzay',
+    category: 'action',
+    img: 'vis/pathvis.png',
+    tech: ['HTML', 'JavaScript', 'CSS'],
+    desc: 'Gezegenlerin yörüngelerini kullanarak hedefe var!',
+    url: 'path.html',
+    modalTitle: 'path',
+    btnText: 'Oyna'
+  },
+  {
+    name: 'LETUGGS',
+    badge: 'Web / Online',
+    category: 'online',
+    img: 'vis/letuggsvis.png',
+    tech: ['HTML', 'JavaScript', 'CSS'],
+    desc: 'Çevrimiçi arena oyun denemesi.',
+    url: 'LETUGGS.html',
+    modalTitle: 'LETUGGS',
+    btnText: 'Oyna'
+  },
+  {
+    name: 'WE GONNA BYTE',
+    badge: 'Web / Idle',
+    category: 'strategy',
+    img: 'vis/wgbvis.png',
+    tech: ['HTML', 'JS', 'CSS'],
+    desc: 'Kapsamlı minigameler içeren bir idle oyunu.',
+    url: 'wgb.html',
+    modalTitle: 'wgb',
+    btnText: 'Oyna'
+  },
+  {
+    name: 'Night In The Forest',
+    badge: 'Web / Korku',
+    category: 'horror',
+    img: 'vis/poeyvis.png',
+    tech: ['HTML5', 'JS', '3D'],
+    desc: 'Ormanda geçen 3D korku oyunu.',
+    url: 'proceit/Poejct.html',
+    modalTitle: 'Nif',
+    btnText: 'Oyna'
+  },
+  {
+    name: 'Core Defenders',
+    badge: 'Web / Online',
+    category: 'online',
+    img: 'vis/CDvis.png',
+    tech: ['HTML5', 'JS', 'Co-op'],
+    desc: 'Çekirdekleri koru!',
+    url: 'CoreDefender.html',
+    modalTitle: 'CD',
+    btnText: 'Başlat'
+  },
+  {
+    name: 'Signal Lost',
+    badge: 'Web / Online Korku',
+    category: 'horror',
+    img: 'vis/signalinvis.png',
+    tech: ['HTML5', 'JS', 'Online'],
+    desc: 'Online korku oyunu.',
+    url: 'signalin.html',
+    modalTitle: 'Signal',
+    btnText: 'Oyna'
+  }
+];
+
+const grid = document.getElementById('project-grid');
+const emptyState = document.getElementById('empty-state');
+const catalogCount = document.getElementById('catalog-count');
+const searchInput = document.getElementById('search-input');
+const modal = document.getElementById('gameModal');
+const modalTitleSpan = document.querySelector('#modalTitle span');
+const iframeContainer = document.getElementById('iframeContainer');
+
+let activeCategory = 'all';
+let currentGameUrl = '';
+
+document.getElementById('stat-total').textContent = String(PROJECTS.length);
+document.getElementById('stat-online').textContent = String(
+  PROJECTS.filter(p => p.category === 'online' || p.badge.toLowerCase().includes('online')).length
+);
+
+function renderProjects() {
+  const q = searchInput.value.trim().toLowerCase();
+  const list = PROJECTS.filter(p => {
+    const catOk = activeCategory === 'all'
+      || p.category === activeCategory
+      || (activeCategory === 'online' && p.badge.toLowerCase().includes('online'));
+    const textOk = !q
+      || p.name.toLowerCase().includes(q)
+      || p.desc.toLowerCase().includes(q)
+      || p.badge.toLowerCase().includes(q)
+      || p.tech.some(t => t.toLowerCase().includes(q));
+    return catOk && textOk;
+  });
+
+  grid.innerHTML = '';
+  catalogCount.textContent = `${list.length} / ${PROJECTS.length} proje`;
+  emptyState.style.display = list.length ? 'none' : 'block';
+
+  list.forEach(p => {
+    const card = document.createElement('article');
+    card.className = `card${p.featured ? ' featured' : ''}`;
+
+    const visual = document.createElement('div');
+    visual.className = 'card-visual';
+    const img = document.createElement('img');
+    img.src = p.img;
+    img.alt = p.name;
+    img.loading = 'lazy';
+    img.onerror = () => visual.classList.add('img-err');
+
+    const fb = document.createElement('div');
+    fb.className = 'card-visual-fallback mono';
+    fb.textContent = p.name.toUpperCase();
+
+    const badge = document.createElement('span');
+    badge.className = 'card-badge mono';
+    badge.textContent = p.badge;
+
+    visual.appendChild(img);
+    visual.appendChild(fb);
+    visual.appendChild(badge);
+
+    const body = document.createElement('div');
+    body.className = 'card-body';
+
+    const head = document.createElement('div');
+    head.className = 'card-head';
+    const h3 = document.createElement('h3');
+    h3.textContent = p.name;
+    head.appendChild(h3);
+
+    const stack = document.createElement('div');
+    stack.className = 'tech-stack';
+    p.tech.forEach(t => {
+      const sp = document.createElement('span');
+      sp.className = 'mono';
+      sp.textContent = t;
+      stack.appendChild(sp);
+    });
+
+    const desc = document.createElement('p');
+    desc.className = 'card-desc';
+    desc.textContent = p.desc;
+
+    const btn = document.createElement('button');
+    btn.className = 'card-play';
+    btn.innerHTML = p.newTab
+      ? `<span>${p.btnText}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M7 17 17 7M9 7h8v8"/></svg>`
+      : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="m6 4 14 8-14 8V4Z"/></svg><span>${p.btnText}</span>`;
+    btn.addEventListener('click', () => openGame(p.url, p.modalTitle, Boolean(p.newTab)));
+
+    body.appendChild(head);
+    body.appendChild(stack);
+    body.appendChild(desc);
+    body.appendChild(btn);
+
+    card.appendChild(visual);
+    card.appendChild(body);
+    grid.appendChild(card);
+  });
+}
+
+document.getElementById('filter-bar').addEventListener('click', (e) => {
+  const btn = e.target.closest('.filter-btn');
+  if (!btn) return;
+  activeCategory = btn.dataset.cat;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+  renderProjects();
+});
+
+searchInput.addEventListener('input', renderProjects);
+
+function openGame(url, title, openInNewTab = false) {
+  if (openInNewTab) {
+    window.open(url, '_blank', 'noopener');
+    return;
+  }
+
+  currentGameUrl = url;
+  modalTitleSpan.textContent = title;
+  iframeContainer.innerHTML = '';
+
+  const newIframe = document.createElement('iframe');
+  newIframe.id = 'gameIframe';
+  newIframe.src = url;
+  newIframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-pointer-lock allow-forms');
+  newIframe.setAttribute('allow', 'autoplay; fullscreen; pointer-lock');
+  newIframe.allowFullscreen = true;
+  newIframe.onload = () => { try { newIframe.focus(); } catch (_) {} };
+
+  iframeContainer.appendChild(newIframe);
+  modal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function popOutCurrentGame() {
+  if (!currentGameUrl) return;
+  const url = currentGameUrl;
+  closeGame();
+  window.open(url, '_blank', 'noopener');
+}
+
+function closeGame() {
+  modal.classList.remove('open');
+  document.body.style.overflow = '';
+  iframeContainer.innerHTML = '';
+  currentGameUrl = '';
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    (iframeContainer.requestFullscreen || iframeContainer.webkitRequestFullscreen || iframeContainer.msRequestFullscreen)?.call(iframeContainer);
+  } else {
+    document.exitFullscreen?.();
+  }
+}
+
+modal.addEventListener('click', (e) => { if (e.target === modal) closeGame(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && modal.classList.contains('open')) closeGame(); });
+
+renderProjects();
+</script>
 </body>
 </html>
